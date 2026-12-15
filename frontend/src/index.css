@@ -3390,3 +3390,8 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+.alpine-empty {width:min(300px,75%);height:auto;color:#486a8b;margin:0 0 14px}
+.dark .alpine-empty {color:#a5c5e4}
+.alpine-empty + h3 {font-size:clamp(21px,2.2vw,30px);letter-spacing:-.045em}
+.alpine-empty ~ p {max-width:365px;text-wrap:balance}

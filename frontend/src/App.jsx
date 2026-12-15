@@ -7,7 +7,6 @@ import ExtensionsPopover from "./components/ExtensionsPopover";
 import {
   AlertTriangle,
   AlertCircle,
-  Inbox,
   CheckCircle2,
   Folder,
   Magnet,
@@ -2423,11 +2422,19 @@ export default function App() {
                     {activeJobs.length > 0 && <div className="section-label">Active Downloads</div>}
                     {activeJobs.length === 0 && (
                       <div className="empty-state slide-in" style={{ padding: '40px 20px' }}>
-                        <div className="empty-icon-wrapper">
-                          <Inbox size={32} strokeWidth={1.5} />
-                        </div>
-                        <h3>No active downloads</h3>
-                        <p>Paste a link above to start your first speed-bonded download.</p>
+                        <svg className="alpine-empty" viewBox="0 0 300 125" aria-hidden="true">
+                          <defs>
+                            <linearGradient id="sunrise" x2="0" y2="1"><stop stopColor="#ffab70"/><stop offset="1" stopColor="#ffe7c8"/></linearGradient>
+                            <linearGradient id="mist" x2="0" y2="1"><stop stopColor="currentColor"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient>
+                          </defs>
+                          <circle cx="150" cy="60" r="47" fill="url(#sunrise)"/>
+                          <path fill="#fff" d="M147 33h6v20l8-8 4 4-15 15-15-15 4-4 8 8z"/>
+                          <path fill="url(#mist)" opacity=".68" d="M12 104l52-53 29 25 21-13 42 25 63-48 64 64z"/>
+                          <path fill="#f9fcff" d="M45 70l19-19 18 16-16-6-5 6-3-4zm145-8 29-22 21 21-19-10-10 9-1-7z"/>
+                          <path fill="url(#mist)" d="M0 110 82 73l95 40 57-38 66 35v12H0z"/>
+                        </svg>
+                        <h3>Ready to download</h3>
+                        <p>Paste a link above, drop a torrent here, or choose “Download with Burst” in your browser extension.</p>
                       </div>
                     )}
                     {activeJobs.map(jid => {
