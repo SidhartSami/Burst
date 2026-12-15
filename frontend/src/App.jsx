@@ -6,6 +6,7 @@ import SchedulePicker from "./components/SchedulePicker";
 import TorrentAddModal, { cleanReleaseTitle } from "./TorrentAddModal";
 import ExtensionsPopover from "./components/ExtensionsPopover";
 import {
+  Wifi, EthernetPort, Smartphone, Activity, Link2, ArrowUpRight,
   AlertTriangle,
   AlertCircle,
   CheckCircle2,
@@ -120,16 +121,7 @@ function shortName(name, type) {
   return name || "Adapter";
 }
 
-export const ORANGE_PALETTE = [
-  "#f97316", // 0: Vivid Brand Orange (fiery red-orange)
-  "#f59e0b", // 1: Golden Amber (warm honey gold — high contrast against #f97316)
-  "#c2410c", // 2: Deep Burnt Rust (dark rich terracotta — high contrast)
-  "#fb923c", // 3: Bright Tangerine / Peach
-  "#d97706", // 4: Rich Dark Amber
-  "#ea580c", // 5: Fiery Flame Orange
-  "#fb7185", // 6: Coral Warm Rose
-  "#9a3412", // 7: Dark Brick Bronze
-];
+export const INTERFACE_PALETTE = ["#ed7134","#318cce","#269d88","#986ed7","#d79b31","#cb6099","#6380d6","#739c38"];
 
 export function getInterfaceColor(ipOrName, availableInterfaces = []) {
   if (!ipOrName) return "var(--accent)";
@@ -142,21 +134,21 @@ export function getInterfaceColor(ipOrName, availableInterfaces = []) {
   );
 
   if (idx !== -1) {
-    return ORANGE_PALETTE[idx % ORANGE_PALETTE.length];
+    return INTERFACE_PALETTE[idx % INTERFACE_PALETTE.length];
   }
 
   // Type / name heuristics if no list match
   const lowered = String(ipOrName).toLowerCase();
-  if (/(wi-?fi|wireless|wlan)/i.test(lowered)) return ORANGE_PALETTE[1]; // Golden amber for Wi-Fi
-  if (/(phone|usb|rndis|mobile|samsung|huawei|xiaomi)/i.test(lowered)) return ORANGE_PALETTE[0]; // Brand orange for Phone
-  if (/ethernet/i.test(lowered)) return ORANGE_PALETTE[2]; // Deep rust for Ethernet
+  if (/(wi-?fi|wireless|wlan)/i.test(lowered)) return INTERFACE_PALETTE[1];
+  if (/(phone|usb|rndis|mobile|samsung|huawei|xiaomi)/i.test(lowered)) return INTERFACE_PALETTE[0]; // Brand orange for Phone
+  if (/ethernet/i.test(lowered)) return INTERFACE_PALETTE[2];
 
   // Deterministic fallback based on string hash for unknown IPs
   let hash = 0;
   for (let i = 0; i < ipOrName.length; i++) {
     hash = (hash * 31 + ipOrName.charCodeAt(i)) >>> 0;
   }
-  return ORANGE_PALETTE[hash % ORANGE_PALETTE.length];
+  return INTERFACE_PALETTE[hash % INTERFACE_PALETTE.length];
 }
 
 function toneFor(name, ip, availableInterfaces = []) {
@@ -775,7 +767,6 @@ export default function App() {
     });
     setShowOnboarding(false);
   };
-  const [bannerDismissed, setBannerDismissed] = useState(() => localStorage.getItem("burst_banner_dismissed") === "true");
 
   // Clipboard monitor toast
   const [clipboardToast, setClipboardToast] = useState(null); // { url, ts }
@@ -1139,12 +1130,12 @@ export default function App() {
       const resp = await fetch(`${API_BASE}/interfaces?benchmark=false`);
       if (!resp.ok) return;
       const data = await resp.json();
-      const fresh = data.interfaces || [];
+      const fresh = [...new Map((data.interfaces || []).map(item => [item.ip_address, item])).values()];
       setInterfaces(fresh);
       mergeInterfacesForUi(fresh);
 
       setSelectedIps((prev) =>
-        prev.length ? prev.filter((ip) => fresh.some((item) => item.ip_address === ip)) : fresh.map((item) => item.ip_address)
+        prev.filter(ip => fresh.some(item => item.ip_address === ip))
       );
     } catch { }
   };
@@ -1251,7 +1242,7 @@ export default function App() {
     const defaultOutputPath = safeBase + magnetName;
 
     try {
-      const effectiveIps = selectedIps.length ? selectedIps : renderedInterfaces.map((i) => i.ip_address);
+      const effectiveIps = selectedIps.length ? selectedIps : interfaces.map((i) => i.ip_address);
       const resp = await fetch(`${API_BASE}/torrent/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1296,7 +1287,7 @@ export default function App() {
     const { job_id, magnet_uri, name } = torrentModalData;
 
     try {
-      const effectiveIps = selectedIps.length ? selectedIps : renderedInterfaces.map((i) => i.ip_address);
+      const effectiveIps = selectedIps.length ? selectedIps : interfaces.map((i) => i.ip_address);
 
       if (job_id) {
         // Update output path if changed
@@ -1382,7 +1373,7 @@ export default function App() {
   const startDownload = async (forceUrl = null, forcePath = null) => {
     const cleanUrl = cleanInputPath(forceUrl || url);
     const cleanOutputPath = cleanInputPath(forcePath || outputPath);
-    const effectiveIps = selectedIps.length ? selectedIps : renderedInterfaces.map(i => i.ip_address);
+    const effectiveIps = selectedIps.length ? selectedIps : interfaces.map(i => i.ip_address);
     const isTorrent = isTorrentSource(cleanUrl);
 
     if (isTorrent) {
@@ -1686,7 +1677,7 @@ export default function App() {
     try {
       const isTorrent = item.type === "torrent" || (item.url && item.url.startsWith("magnet:"));
       const endpoint = isTorrent ? `${API_BASE}/torrent/start` : `${API_BASE}/download`;
-      const effectiveIps = selectedIps.length > 0 ? selectedIps : renderedInterfaces.map(i => i.ip_address);
+      const effectiveIps = selectedIps.length > 0 ? selectedIps : interfaces.map(i => i.ip_address);
       const body = isTorrent
         ? { magnet_uri: item.url, output_path: item.path, interface_ips: effectiveIps, bandwidth_limits: bandwidthLimits }
         : { url: item.url, output_path: item.path, interface_ips: effectiveIps, bandwidth_limits: bandwidthLimits };
@@ -1839,6 +1830,20 @@ export default function App() {
   };
 
   const activeConnectionCount = interfaces.length;
+  const nextAdapters = interfaces.filter(i => !selectedIps.length || selectedIps.includes(i.ip_address));
+  const liveRate = activeJobs.reduce((rate, id) => {
+    const item = jobStatuses[id];
+    return rate + (item?.status === 'downloading' ? Number(item.speed_combined || 0) / 1048576 : 0);
+  }, 0);
+  const toggleAdapter = ip => {
+    if (nextAdapters.length === 1 && nextAdapters[0].ip_address === ip) {
+      setToast("Keep at least one connection selected for new downloads.");
+      return;
+    }
+    const active = nextAdapters.map(i => i.ip_address);
+    const next = active.includes(ip) ? active.filter(id => id !== ip) : [...active, ip];
+    setSelectedIps(next.length === interfaces.length ? [] : next);
+  };
 
   return (
     <div
@@ -2069,53 +2074,6 @@ export default function App() {
         <main className="content-area">
           {activeTab === 'active' && (
             <>
-              {interfaces.length <= 1 && appSettings?.ONBOARDING_COMPLETE && !bannerDismissed && (
-                <div className="interface-hint-bar" style={{
-                  background: 'var(--surface)',
-                  borderBottom: '1px solid var(--border)',
-                  padding: '10px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  fontSize: '13px',
-                  color: 'var(--text-muted)',
-                  animation: 'slideIn 0.2s ease',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}>
-                  <Zap size={14} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-                  <span>Connect a second interface (Ethernet, hotspot) to start bonding speeds</span>
-                  <a
-                    className="hint-link"
-                    onClick={() => setActiveTab('connections')}
-                    style={{ color: 'var(--accent)', cursor: 'pointer', textDecoration: 'none', marginLeft: '4px', fontWeight: 500 }}
-                  >
-                    View Connections →
-                  </a>
-                  <button
-                    className="close-btn"
-                    onClick={() => {
-                      setBannerDismissed(true);
-                      localStorage.setItem("burst_banner_dismissed", "true");
-                    }}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      cursor: 'pointer',
-                      padding: '4px',
-                      marginLeft: 'auto',
-                      display: 'grid',
-                      placeItems: 'center',
-                      borderRadius: '4px',
-                      opacity: 0.6
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-
               {showBatchResultsView ? (
                 /* OPTION B - FULL SCREEN SCAN RESULTS */
                 <div className="content-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', boxSizing: 'border-box', animation: 'slideIn 0.2s ease' }}>
@@ -2299,12 +2257,50 @@ export default function App() {
               ) : (
                 /* NORMAL ACTIVE VIEW */
                 <>
+                  <header className="queue-heading">
+                    <svg className="horizon" viewBox="0 0 680 126" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="dawn" x2="0" y2="1"><stop stopColor="#ff9562"/><stop offset="1" stopColor="#ffeabd"/></linearGradient>
+                      </defs>
+                      <circle cx="375" cy="76" r="45" fill="url(#dawn)"/>
+                      <g className="sky-birds" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                        <path d="M262 48q6-1 10 4 4-5 10-6m10-10q5 0 8 3 3-4 8-4m16 21q4-1 7 2 2-3 6-4"/>
+                      </g>
+                      <path fill="#c3b1ac" d="M0 98L95 63 150 82 203 62 288 88 344 69 412 93 515 45 605 83 680 52V126H0Z"/>
+                      <path fill="#90a9bd" d="M0 63L108 88 199 67 319 108 407 87 460 93 589 48 680 76V126H0Z"/>
+                      <path fill="#55768e" d="M0 65Q92 67 190 99L260 92 407 118 506 97 579 86 680 57V126H0Z"/>
+                      <path fill="#284660" d="M0 75L127 93 235 118 396 126 487 114 570 104 680 74V126H0Z"/>
+                    </svg>
+                    <div><h1>Downloads</h1>
+                      <span>{activeJobs.length ? activeJobs.length + " in queue" : "Queue empty"}</span>
+                    </div>
+                    <div className="transfer-rate" title="Combined download speed">
+                      <Activity size={17}/><strong>{formatSpeed(liveRate)}</strong>
+                    </div>
+                  </header>
                   <div className="top-controls">
+                    <div className="adapter-strip" role="group" aria-label="Connections for new downloads">
+                      <span>Use for new downloads</span>
+                      {interfaces.map(iface => {
+                        const ip = iface.ip_address;
+                        const name = shortName(iface.name, iface.interface_type);
+                        const Icon = /wi-?fi|wlan/i.test(name) ? Wifi : name === "Phone" ? Smartphone : EthernetPort;
+                        const selected = nextAdapters.some(item => item.ip_address === ip);
+                        return <button key={ip} className="adapter-chip" aria-pressed={selected}
+                          title={iface.name + " · " + ip} onClick={()=>toggleAdapter(ip)}
+                          style={{"--lane":getInterfaceColor(ip,renderedInterfaces)}}>
+                          <Icon size={15}/><span>{name}</span><i/>
+                        </button>;
+                      })}
+                      <button className="network-link" onClick={()=>setActiveTab("connections")}>
+                        {interfaces.length ? "Manage" : "Check connections"}<ArrowUpRight size={14}/>
+                      </button>
+                    </div>
                     <div className="input-group" style={{ position: 'relative' }}>
                       <input
                         type="text"
                         className="url-input"
-                        placeholder="Paste a URL, magnet link, or .torrent..."
+                        aria-label="Download link" placeholder="Paste a file URL, magnet link or torrent…"
                         value={url}
                         onChange={(e) => handleUrlChange(e.target.value)}
                         onKeyDown={(e) => {
@@ -2424,19 +2420,13 @@ export default function App() {
                     {activeJobs.length > 0 && <div className="section-label">Active Downloads</div>}
                     {activeJobs.length === 0 && (
                       <div className="empty-state slide-in" style={{ padding: '40px 20px' }}>
-                        <svg className="alpine-empty" viewBox="0 0 300 125" aria-hidden="true">
-                          <defs>
-                            <linearGradient id="sunrise" x2="0" y2="1"><stop stopColor="#ffab70"/><stop offset="1" stopColor="#ffe7c8"/></linearGradient>
-                            <linearGradient id="mist" x2="0" y2="1"><stop stopColor="currentColor"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient>
-                          </defs>
-                          <circle cx="150" cy="60" r="47" fill="url(#sunrise)"/>
-                          <path fill="#fff" d="M147 33h6v20l8-8 4 4-15 15-15-15 4-4 8 8z"/>
-                          <path fill="url(#mist)" opacity=".68" d="M12 104l52-53 29 25 21-13 42 25 63-48 64 64z"/>
-                          <path fill="#f9fcff" d="M45 70l19-19 18 16-16-6-5 6-3-4zm145-8 29-22 21 21-19-10-10 9-1-7z"/>
-                          <path fill="url(#mist)" d="M0 110 82 73l95 40 57-38 66 35v12H0z"/>
-                        </svg>
+                        <div className="drop-mark" aria-hidden="true"><Download size={28} strokeWidth={1.7}/></div>
                         <h3>Ready to download</h3>
-                        <p>Paste a link above, drop a torrent here, or choose “Download with Burst” in your browser extension.</p>
+                        <p>Drop a torrent here or paste a link to start. You can also send files straight from your browser.</p>
+                        <div className="queue-shortcuts">
+                          <button onClick={()=>document.querySelector(".url-input")?.focus()}><Link2 size={15}/>Enter a link</button>
+                          <button onClick={handlePickTorrentFile}><FileText size={15}/>Open torrent</button>
+                        </div>
                       </div>
                     )}
                     {activeJobs.map(jid => {
@@ -2849,7 +2839,7 @@ export default function App() {
                         <div className="conn-name">
                           <div className="conn-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: toneFor(shortName(iface.name, iface.interface_type), iface.ip_address, renderedInterfaces).dot }} />
                           {iface.name || iface.ip_address}
-                          <span className="conn-type">{shortName(iface.name, iface.interface_type)}</span>
+                          {iface.name !== shortName(iface.name, iface.interface_type) && <span className="conn-type">{shortName(iface.name, iface.interface_type)}</span>}
                         </div>
                       </td>
                       <td style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'monospace', paddingRight: '16px' }}>
