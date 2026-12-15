@@ -11,6 +11,7 @@ name = "burst-engine"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.22"
 axum = { version="0.8", features=["ws"] }
 tokio = { version="1", features=["full"] }
 tower-http = { version="0.6", features=["fs"] }
