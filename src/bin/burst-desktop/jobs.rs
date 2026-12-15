@@ -217,6 +217,9 @@ impl Manager {
                     .unwrap_or_else(|e| Err(e.into()))
             };
             let mut snapshot = handle.lock().unwrap();
+            if snapshot["_closing"] == true {
+                return;
+            }
             if snapshot["status"] != "cancelled" {
                 match outcome {
                     Ok(()) => snapshot["status"] = json!("completed"),

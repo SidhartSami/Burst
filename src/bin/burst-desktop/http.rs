@@ -24,6 +24,9 @@ use tempfile::NamedTempFile;
 
 fn check(job: &Job) -> Result<(), Error> {
     loop {
+        if job.lock().unwrap()["_closing"] == true {
+            return Err("Shutdown".into());
+        }
         let status = job.lock().unwrap()["status"]
             .as_str()
             .unwrap_or("")
