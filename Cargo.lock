@@ -46,6 +46,7 @@ name = "burst"
 version = "0.1.0"
 dependencies = [
  "md-5",
+ "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",
