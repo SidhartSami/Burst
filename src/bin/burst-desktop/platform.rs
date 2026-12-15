@@ -136,3 +136,53 @@ pub fn chime() {
         let _ = Command::new(player).arg(sound).status();
     });
 }
+
+#[cfg(windows)]
+pub fn startup(enabled: bool) -> Result<(), Error> {
+    use std::os::windows::process::CommandExt;
+    if cfg!(test) || std::env::var_os("BURST_PROFILE").is_some() {
+        return Ok(());
+    }
+    let exe = std::env::current_exe()?;
+    let reg = std::path::PathBuf::from(
+        std::env::var_os("SystemRoot").ok_or("Missing Windows directory")?,
+    )
+    .join("System32/reg.exe");
+    let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let command = || {
+        let mut c = Command::new(&reg);
+        c.creation_flags(0x08000000);
+        c
+    };
+    let result = if enabled {
+        command()
+            .args([
+                "add",
+                key,
+                "/v",
+                "Burst",
+                "/t",
+                "REG_SZ",
+                "/d",
+                &format!(r#""{}" --minimized"#, exe.display()),
+                "/f",
+            ])
+            .output()?
+    } else {
+        if !command()
+            .args(["query", key, "/v", "Burst"])
+            .output()?
+            .status
+            .success()
+        {
+            return Ok(());
+        }
+        command()
+            .args(["delete", key, "/v", "Burst", "/f"])
+            .output()?
+    };
+    if !result.status.success() {
+        return Err("Windows could not update the Burst startup preference".into());
+    }
+    Ok(())
+}

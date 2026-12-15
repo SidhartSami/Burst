@@ -78,7 +78,19 @@ impl Profile {
     }
     pub fn settings(&mut self, patch: Option<&Value>) -> Result<Value, Error> {
         let updated = patch.map_or_else(defaults, |p| merge(self.settings.clone(), p));
-        write(&self.root.join("burst_settings.json"), &updated)?;
+        #[cfg(windows)]
+        let changed = updated["START_ON_BOOT"] != self.settings["START_ON_BOOT"];
+        #[cfg(windows)]
+        if changed {
+            super::platform::startup(updated["START_ON_BOOT"] == true)?;
+        }
+        if let Err(error) = write(&self.root.join("burst_settings.json"), &updated) {
+            #[cfg(windows)]
+            if changed {
+                let _ = super::platform::startup(self.settings["START_ON_BOOT"] == true);
+            }
+            return Err(error);
+        }
         self.settings = updated.clone();
         Ok(updated)
     }
