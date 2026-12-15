@@ -17,6 +17,7 @@ fn exercise(mode: &'static str) {
         let count = match mode {
             "plain" => 1,
             "weak" => 2,
+            "redirect" => 10,
             _ => 3,
         };
         for _ in 0..count {
@@ -31,6 +32,10 @@ fn exercise(mode: &'static str) {
             let range = headers
                 .lines()
                 .find_map(|s| s.strip_prefix("range: bytes="));
+            if mode == "redirect" {
+                write!(stream, "HTTP/1.1 302 Found\r\nLocation: /file\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                continue;
+            }
             if mode == "plain" || range.is_none() {
                 write!(
                     stream,
@@ -68,7 +73,7 @@ fn exercise(mode: &'static str) {
     server.join().unwrap();
     let data = std::fs::read(path).unwrap();
     match mode {
-        "wrong" | "changed" => {
+        "wrong" | "changed" | "redirect" => {
             assert!(result.is_err());
             assert_eq!(data, b"old");
         }
@@ -103,4 +108,9 @@ fn accepts_non_range_server() {
 #[test]
 fn weak_validator_falls_back() {
     exercise("weak")
+}
+
+#[test]
+fn redirect_limit_preserves_existing_file() {
+    exercise("redirect")
 }

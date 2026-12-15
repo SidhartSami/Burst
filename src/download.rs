@@ -29,6 +29,17 @@ fn connection(ip: Option<IpAddr>) -> Result<Client, Error> {
     Ok(Client::builder()
         .local_address(ip)
         .no_proxy()
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 10 {
+                attempt.error("Too many redirects")
+            } else if attempt.url().scheme() == "http"
+                && attempt.previous().iter().any(|url| url.scheme() == "https")
+            {
+                attempt.error("Refusing HTTPS downgrade")
+            } else {
+                attempt.follow()
+            }
+        }))
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(600))
         .build()?)
@@ -68,6 +79,7 @@ impl Download {
         let size = match first.status() {
             StatusCode::OK => complete(first, &mut out)?,
             StatusCode::PARTIAL_CONTENT | StatusCode::RANGE_NOT_SATISFIABLE => {
+                let final_url = first.url().clone();
                 let total = first
                     .headers()
                     .get(CONTENT_RANGE)
@@ -84,12 +96,12 @@ impl Download {
                 // Without a strong validator two ranges could belong to different versions.
                 match (total, tag) {
                     (Some(n), Some(etag)) if n > BLOCK => {
-                        self.ranges(&clients, &out, n, &etag)?;
+                        self.ranges(&clients, &out, n, &etag, &final_url)?;
                         n
                     }
                     _ => complete(
                         clients[0]
-                            .get(&self.url)
+                            .get(final_url.clone())
                             .header(ACCEPT_ENCODING, "identity")
                             .send()?,
                         &mut out,
@@ -109,6 +121,7 @@ impl Download {
         out: &NamedTempFile,
         size: u64,
         etag: &str,
+        final_url: &reqwest::Url,
     ) -> Result<(), Error> {
         out.as_file().set_len(size)?;
         let next = AtomicU64::new(0);
@@ -137,7 +150,8 @@ impl Download {
                             .header(IF_RANGE, etag)
                             .send()?;
                         let expected = format!("bytes {start}-{end}/{size}");
-                        if response.status() != StatusCode::PARTIAL_CONTENT
+                        if response.url() != final_url
+                            || response.status() != StatusCode::PARTIAL_CONTENT
                             || response
                                 .headers()
                                 .get(CONTENT_RANGE)
