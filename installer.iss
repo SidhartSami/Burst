@@ -8,7 +8,7 @@ AppPublisher=SidhartSami
 AppPublisherURL=https://github.com/SidhartSami/Burst
 AppSupportURL=https://github.com/SidhartSami/Burst/issues
 AppUpdatesURL=https://github.com/SidhartSami/Burst/releases
-DefaultDirName={autopf}\Burst
+DefaultDirName={localappdata}\Programs\Burst
 DefaultGroupName=Burst
 SetupIconFile=assets\logo.ico
 UninstallDisplayIcon={app}\Burst.exe
@@ -16,7 +16,7 @@ Compression=lzma2
 SolidCompression=yes
 OutputDir=Output
 OutputBaseFilename=Burst_Rust_Preview_Setup
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 ChangesEnvironment=yes
 UsedUserAreasWarning=no
 WizardStyle=modern
@@ -39,11 +39,9 @@ Source: "backend\com.burst.download.manager.firefox.json"; DestDir: "{app}"; Fla
 [Registry]
 ; -- Chrome Native Messaging Host --
 Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.json"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.json"; Flags: uninsdeletekey
 
 ; -- Edge Native Messaging Host --
 Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.json"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.json"; Flags: uninsdeletekey
 
 ; -- Firefox/Zen Native Messaging Host (HKCU) --
 Root: HKCU; Subkey: "Software\Mozilla\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
@@ -51,24 +49,18 @@ Root: HKCU; Subkey: "Software\Zen\NativeMessagingHosts\com.burst.download.manage
 Root: HKCU; Subkey: "Software\Wow6432Node\Mozilla\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Wow6432Node\Zen\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
 
-; -- Firefox/Zen Native Messaging Host (HKLM) --
-Root: HKLM; Subkey: "Software\Mozilla\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Zen\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Wow6432Node\Mozilla\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Wow6432Node\Zen\NativeMessagingHosts\com.burst.download.manager"; ValueType: string; ValueData: "{app}\com.burst.download.manager.firefox.json"; Flags: uninsdeletekey
 
 ; -- Magnet Protocol Handler --
-Root: HKCR; Subkey: "magnet"; ValueType: string; ValueData: "URL:Magnet Protocol"; Flags: uninsdeletekey
-Root: HKCR; Subkey: "magnet"; ValueName: "URL Protocol"; ValueType: string; ValueData: ""
-Root: HKCR; Subkey: "magnet\DefaultIcon"; ValueType: string; ValueData: "{app}\Burst.exe,0"
-Root: HKCR; Subkey: "magnet\shell\open\command"; ValueType: string; ValueData: """{app}\Burst.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueData: "URL:Magnet Protocol"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\magnet"; ValueName: "URL Protocol"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\magnet\DefaultIcon"; ValueType: string; ValueData: "{app}\Burst.exe,0"
+Root: HKCU; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: string; ValueData: """{app}\Burst.exe"" ""%1"""
 
 ; -- App Paths Registry --
-Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Burst.exe"; ValueType: string; ValueData: "{app}\Burst.exe"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Burst.exe"; ValueType: string; ValueData: "{app}\Burst.exe"; Flags: uninsdeletekey
 
 ; -- Add to System PATH --
 Root: HKCU; Subkey: "Environment"; ValueName: "Path"; ValueType: expandsz; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
 
 ; -- HKCU Autostart on Boot --
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Burst"; ValueData: """{app}\Burst.exe"" --minimized"; Flags: uninsdeletevalue
@@ -76,7 +68,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Icons]
 Name: "{group}\Burst"; Filename: "{app}\Burst.exe"; AppUserModelID: "Burst.DownloadManager"
-Name: "{commondesktop}\Burst"; Filename: "{app}\Burst.exe"; AppUserModelID: "Burst.DownloadManager"; Tasks: desktopicon
+Name: "{userdesktop}\Burst"; Filename: "{app}\Burst.exe"; AppUserModelID: "Burst.DownloadManager"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Burst.exe"; Description: "{cm:LaunchProgram,Burst}"; Flags: nowait postinstall skipifsilent runasoriginaluser
@@ -144,7 +136,7 @@ function NeedsAddPath(Param: string): boolean;
 var
   OrigPath: string;
 begin
-  if not RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'Path', OrigPath) then
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', OrigPath) then
   begin
     Result := True;
     exit;
@@ -157,7 +149,7 @@ var
   Paths: string;
   P: Integer;
 begin
-  if not RegQueryStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'Path', Paths) then
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Paths) then
   begin
     Log('PATH not found');
   end
@@ -166,9 +158,9 @@ begin
     P := Pos(';' + Uppercase(PathToRemove) + ';', ';' + Uppercase(Paths) + ';');
     if P > 0 then
     begin
-      if P > 1 then P := P - 1;
+      if (P > 1) and (P + Length(PathToRemove) > Length(Paths)) then P := P - 1;
       Delete(Paths, P, Length(PathToRemove) + 1);
-      RegWriteStringValue(HKLM, 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'Path', Paths);
+      RegWriteStringValue(HKCU, 'Environment', 'Path', Paths);
     end;
   end;
 end;
