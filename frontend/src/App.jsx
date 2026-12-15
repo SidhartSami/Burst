@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import SpeedTrace from "./components/SpeedTrace";
 import { friendlyError } from "./utils/errors";
 import SchedulePicker from "./components/SchedulePicker";
 import TorrentAddModal, { cleanReleaseTitle } from "./TorrentAddModal";
@@ -611,31 +611,10 @@ function DownloadCard({ jid, status, availableInterfaces, onToggle, onCancel, on
       >
         {showSparkline && (
           <div className="dl-sparkline" style={{ height: '40px', width: '100%', overflow: 'hidden' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={chartData}
-                margin={{ top: 2, right: 0, left: 0, bottom: 2 }}
-              >
-                {activeIfacesList.map(iface => {
-                  const tone = toneFor(shortName(iface.name, iface.interface_type), iface.ip_address, uniqueAvailableInterfaces);
-                  const color = tone.dot;
-                  return (
-                    <Area
-                      key={iface.ip_address}
-                      type="monotone"
-                      dataKey={iface.ip_address}
-                      stroke={color}
-                      fill={color}
-                      fillOpacity={0.1}
-                      strokeWidth={1.5}
-                      dot={false}
-                      activeDot={false}
-                      isAnimationActive={false}
-                    />
-                  );
-                })}
-              </AreaChart>
-            </ResponsiveContainer>
+            <SpeedTrace data={chartData} series={activeIfacesList.map(iface => ({
+              key: iface.ip_address,
+              color: toneFor(shortName(iface.name, iface.interface_type), iface.ip_address, uniqueAvailableInterfaces).dot
+            }))} />
           </div>
         )}
       </div>
