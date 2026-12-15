@@ -35,11 +35,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: rustup show
       - run: cargo fmt --check
       - run: cargo test --locked
       - run: cargo build --release --locked
       - run: python tests/native_bridge.py target/release/${{ matrix.library }} target/release/${{ matrix.executable }}
+      - run: node tests/native_desktop.mjs
       - run: node --check extension-chrome/background.js
       - run: node --check extension-firefox/background.js
       - run: node --test tests/extension_setup.test.cjs
