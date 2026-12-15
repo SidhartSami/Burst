@@ -15,6 +15,7 @@ use uuid::Uuid;
 pub type Job = Arc<Mutex<Value>>;
 pub type App = Arc<Manager>;
 pub struct Manager {
+    restoring: std::sync::atomic::AtomicBool,
     pub jobs: Mutex<HashMap<String, Job>>,
     pub profile: Mutex<Profile>,
     pub events: broadcast::Sender<Value>,
@@ -94,6 +95,7 @@ impl Manager {
             profile: Mutex::new(profile),
             root,
             port,
+            restoring: Default::default(),
             jobs: Mutex::default(),
             events: broadcast::channel(128).0,
             torrents: OnceCell::new(),
@@ -120,6 +122,9 @@ impl Manager {
             .collect()
     }
     pub fn save(&self) -> Result<(), Error> {
+        if self.restoring.load(std::sync::atomic::Ordering::Acquire) {
+            return Ok(());
+        }
         let jobs = self.jobs.lock().unwrap();
         let list: Vec<_> = jobs
             .values()
@@ -251,10 +256,15 @@ impl Manager {
     }
     pub fn resume_saved(self: &App) -> Result<(), Error> {
         let data = profile::read(&self.root.join("native-active.json"), json!([]))?;
+        // Keep the last complete snapshot intact if restoring any entry fails.
+        self.restoring
+            .store(true, std::sync::atomic::Ordering::Release);
         for job in data.as_array().ok_or("Invalid job state")? {
             self.start(job.clone(), true)?;
         }
-        Ok(())
+        self.restoring
+            .store(false, std::sync::atomic::Ordering::Release);
+        self.save()
     }
     pub async fn tick(self: App) {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
