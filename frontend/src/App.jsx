@@ -3096,7 +3096,7 @@ export default function App() {
                   })}
 
                   <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '24px', textAlign: 'center' }}>
-                    Burst v2.0.0
+                    Burst {__BURST_VERSION__} · Rust preview
                   </div>
                 </div>
               )}
