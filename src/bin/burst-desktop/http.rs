@@ -104,6 +104,10 @@ fn copy(
                 *progress =
                     json!({"ip_address":ip,"status":"downloading","downloaded":0,"_time":now()})
             }
+            if progress["downloaded"] == 0 {
+                progress["_time"] = json!(now());
+            }
+            progress["status"] = json!("downloading");
             let bytes = progress["downloaded"].as_u64().unwrap_or_default() + read as u64;
             progress["downloaded"] = json!(bytes);
             progress["speed_mb_s"] = json!(

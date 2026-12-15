@@ -195,6 +195,18 @@ impl Manager {
         for (k, v) in initial.as_object().unwrap() {
             request[k] = v.clone()
         }
+        if !is_bt {
+            let mut interfaces = json!({});
+            for ip in request["interface_ips"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+            {
+                interfaces[ip] = json!({"ip_address":ip,"status":status,"downloaded":0,"speed_mb_s":0.0,"_time":now()});
+            }
+            request["interfaces"] = interfaces;
+        }
         let handle = Arc::new(Mutex::new(request));
         {
             let mut jobs = self.jobs.lock().unwrap();
