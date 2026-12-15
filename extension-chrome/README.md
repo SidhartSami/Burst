@@ -1,3 +1,5 @@
+> **Requires [Burst Desktop](https://sidhartsami.github.io/getburst/download).** Install it and keep it running. An orange toolbar icon means you are connected. If the icon is gray, open Burst and try again. Click a gray icon for setup help.
+
 # Burst Browser Extension
 
 Chrome/Edge & Firefox companion extension for the [Burst Download Manager](https://github.com/SidhartSami/Burst).

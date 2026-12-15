@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Burst Download Manager",
-  "version": "2.1.3",
-  "description": "Sends magnet links and torrent files to Burst for fast downloading.",
+  "version": "2.1.4",
+  "description": "Requires the free Burst desktop app. Send links to Burst and automatically capture magnets and torrent files while it runs.",
   "icons": {
     "16": "icons/icon16_orange.png",
     "32": "icons/icon32_orange.png",
