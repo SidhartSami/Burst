@@ -3391,12 +3391,64 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
  *,*::before,*::after {transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
-.alpine-empty {width:min(300px,75%);height:auto;color:#486a8b;margin:0 0 14px}
-.dark .alpine-empty {color:#a5c5e4}
-.alpine-empty + h3 {font-size:clamp(21px,2.2vw,30px);letter-spacing:-.045em}
-.alpine-empty ~ p {max-width:365px;text-wrap:balance}
 
 .update-bar {display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--border);font-size:13px}
 .update-bar span {color:var(--text-muted);overflow-wrap:anywhere}
 .update-bar button,.update-bar a {display:inline-flex;align-items:center;gap:6px}
 .update-bar button:disabled {cursor:wait;opacity:.65}
+
+/* The queue shares the site palette while keeping controls close together. */
+.content-area {min-width:0}
+.queue-heading {display:flex;align-items:center;justify-content:space-between;isolation:isolate;position:relative;overflow:hidden;flex:none;padding:20px 32px 26px;background:linear-gradient(110deg,#e2eef9 16%,#ffe9d8 65%,#ffd4ae)}
+.dark .queue-heading {background:linear-gradient(110deg,#15283f,#333c58 55%,#874735)}
+.queue-heading h1 {font-size:clamp(23px,2.4vw,32px);letter-spacing:-.045em;line-height:1.2;font-weight:700;margin:0 0 3px}
+.queue-heading span {font-size:13px;color:var(--text-muted)}
+.horizon {height:100%;width:auto;max-width:75%;position:absolute;right:0;bottom:0;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 38%);color:#415970}
+.dark .horizon {opacity:.74;color:#fff}
+.transfer-rate {display:flex;align-items:center;gap:9px;padding:9px 15px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 3px 15px #16273810;color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
+.transfer-rate svg {color:var(--accent)}
+.top-controls {padding:17px 26px 18px;gap:13px}
+.adapter-strip,.adapter-chip,.network-link,.queue-shortcuts,.queue-shortcuts button {display:flex;align-items:center;gap:7px}
+.adapter-strip {font-size:12px;flex-wrap:wrap;color:var(--text-muted);gap:8px}
+.adapter-strip>span {font-weight:500;margin-right:4px}
+.adapter-chip,.queue-shortcuts button {border-radius:22px;font-weight:600;color:var(--text-muted);padding:6px 11px;border:1px solid var(--border);background:var(--surface)}
+.adapter-chip span {overflow:hidden;text-overflow:ellipsis;max-width:145px;white-space:nowrap}
+.adapter-chip[aria-pressed=true] {background:color-mix(in srgb,var(--lane) 11%,var(--surface));border-color:color-mix(in srgb,var(--lane) 45%,var(--surface));color:var(--text)}
+.adapter-chip i {display:block;width:22px;height:13px;border-radius:12px;background:var(--text-muted);padding:2px}
+.adapter-chip i:after {content:"";display:block;width:9px;height:9px;background:white;border-radius:50%}
+.adapter-chip[aria-pressed=true] i {background:var(--lane)}
+.adapter-chip[aria-pressed=true] i:after {transform:translateX(9px)}
+.network-link {margin-left:auto;color:var(--accent);font-weight:600;padding:5px}
+.top-controls .path-input-container {min-width:0;border-color:transparent;background:transparent;padding-left:2px}
+.top-controls .path-input-container:hover,.top-controls .path-input-container:focus-within {border-color:var(--border);padding-left:10px}
+.top-controls .browse-btn-icon {border-radius:10px;background:var(--surface-2)}
+.content-body .dl-card {border-radius:16px;box-shadow:0 3px 14px #14233706}
+.nav-list .nav-item.active {box-shadow:inset 3px 0 var(--accent),0 3px 14px #1423370a}
+.nav-list .nav-item {font-weight:500;gap:12px}
+.main-layout.collapsed .nav-item {gap:0}
+.drop-mark {background:var(--surface);color:var(--accent);border:1px solid var(--border);box-shadow:0 9px 20px #1f3e5d0c,0 0 0 7px var(--accent-dim);border-radius:20px;padding:15px;margin-bottom:24px}
+.drop-mark+h3 {font-size:23px;letter-spacing:-.04em}
+.drop-mark~p {max-width:365px;text-wrap:balance}
+.queue-shortcuts {margin-top:17px;font-size:12px;gap:10px}
+.queue-shortcuts button {padding:9px 14px;color:var(--text)}
+.queue-shortcuts button:hover,.adapter-chip:hover {border-color:var(--accent)}
+.queue-shortcuts svg {color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){
+ .sky-birds {animation:glide 13s ease-in-out infinite alternate}
+ @keyframes glide {to{transform:translate(34px,-9px)}}
+ .drop-mark svg {animation:dropIn .85s ease-out both}
+ @keyframes dropIn {0%{opacity:0;transform:translateY(-7px)}65%{transform:translateY(3px)}}
+ .adapter-chip i:after,.adapter-chip,.queue-shortcuts button,.btn-primary svg,.nav-item svg {transition:transform .2s ease,background-color .2s,border-color .2s}
+ .queue-shortcuts button:hover,.adapter-chip:hover {transform:translateY(-2px)}
+ .adapter-chip:active,.queue-shortcuts button:active {transform:scale(.96)}
+ .btn-primary:hover svg {transform:translateY(2px)}
+ .nav-item:hover svg {transform:scale(1.12)}
+}
+@media (max-height:650px),(max-width:780px){
+ .queue-heading {padding:11px 18px}
+ .top-controls {padding:12px 16px;gap:9px}
+ .empty-state:has(.drop-mark) {padding:14px!important}
+ .adapter-strip>span {display:none}
+ .content-body {padding:16px}
+}
+@media(max-width:660px){.sidebar {width:136px}.transfer-rate {padding:6px 9px}.queue-heading {padding-inline:12px}.input-group {gap:6px}.input-group .btn-primary {padding:0 12px}}
