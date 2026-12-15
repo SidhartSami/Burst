@@ -11,7 +11,7 @@ jobs:
     name: Build macOS DMG (${{ matrix.os }})
     strategy:
       matrix:
-        os: [macos-13, macos-latest]
+        os: [macos-15-intel, macos-latest]
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -19,60 +19,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: 'requirements-mac.txt'
+          node-version: '24'
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-mac.txt
-          pip install pyinstaller
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Build React frontend
+      - name: Build desktop UI
         working-directory: frontend
-        run: |
-          npm install
-          npm run build
+        run: npm ci && npm run build
 
-      - name: Build with PyInstaller
-        run: |
-          pyinstaller --noconfirm --clean --windowed \
-            --name Burst-Mac \
-            --paths backend \
-            --add-data "frontend/dist:frontend/dist" \
-            --add-data "assets:assets" \
-            --add-data "complete.wav:." \
-            --hidden-import uvicorn \
-            --hidden-import uvicorn.logging \
-            --hidden-import uvicorn.loops \
-            --hidden-import uvicorn.protocols \
-            --hidden-import uvicorn.lifespans \
-            --hidden-import fastapi \
-            --hidden-import pystray \
-            --hidden-import PIL \
-            --hidden-import apscheduler \
-            --hidden-import tzlocal \
-            launch_mac.py
+      - name: Compile native desktop and browser host
+        run: cargo build --locked --release --bins
 
-      - name: Create DMG using hdiutil
+      - name: Package native application
         run: |
-          mkdir -p dist/dmg
-          if [ -d "dist/Burst-Mac.app" ]; then
-            cp -r dist/Burst-Mac.app dist/dmg/
-          elif [ -f "dist/Burst-Mac" ]; then
-            mkdir -p dist/dmg/Burst-Mac.app/Contents/MacOS
-            cp dist/Burst-Mac dist/dmg/Burst-Mac.app/Contents/MacOS/Burst-Mac
-            chmod +x dist/dmg/Burst-Mac.app/Contents/MacOS/Burst-Mac
-          fi
+          app=dist/dmg/Burst.app/Contents
+          mkdir -p "$app/MacOS/frontend" "$app/Resources"
+          cp target/release/burst-desktop "$app/MacOS/Burst"
+          cp target/release/native_host complete.wav "$app/MacOS/"
+          cp -R frontend/dist "$app/MacOS/frontend/dist"
+          cp assets/logo.png "$app/Resources/"
+          cat > "$app/Info.plist" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleExecutable</key><string>Burst</string>
+          <key>CFBundleIdentifier</key><string>com.burst.download.manager</string>
+          <key>CFBundleName</key><string>Burst</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleVersion</key><string>2.1.0</string>
+          </dict></plist>
+          EOF
+          codesign --force --deep --sign - dist/dmg/Burst.app
           hdiutil create -volname Burst -srcfolder dist/dmg -ov -format UDZO dist/Burst-Mac.dmg
 
       - name: Upload DMG artifact
