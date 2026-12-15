@@ -234,6 +234,9 @@ impl Manager {
             snapshot["speed_combined_mb_s"] = json!(0);
             let record = snapshot.clone();
             drop(snapshot);
+            if record["status"] == "completed" {
+                super::platform::chime();
+            }
             if let Err(e) = burst::execute(
                 json!({"operation":"history-save","path":app.root.join("burst_history.json"),"job":record}),
             ) {

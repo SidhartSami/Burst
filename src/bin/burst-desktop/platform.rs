@@ -88,3 +88,40 @@ pub fn monitor(app: App) {
         }
     });
 }
+
+pub fn chime() {
+    if std::env::var_os("BURST_PROFILE").is_some() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let sound = exe.with_file_name("complete.wav");
+    if !sound.is_file() {
+        return;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Media::Audio::{
+            PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT,
+        };
+        let path: Vec<_> = sound.as_os_str().encode_wide().chain(Some(0)).collect();
+        unsafe {
+            PlaySoundW(
+                path.as_ptr(),
+                std::ptr::null_mut(),
+                SND_FILENAME | SND_ASYNC | SND_NODEFAULT,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    std::thread::spawn(move || {
+        let player = if cfg!(target_os = "macos") {
+            "afplay"
+        } else {
+            "paplay"
+        };
+        let _ = Command::new(player).arg(sound).status();
+    });
+}
