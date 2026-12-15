@@ -7,6 +7,10 @@ on:
       - "src/**"
       - "Cargo.*"
       - "tests/native*"
+      - "tests/version.test.cjs"
+      - "frontend/**"
+      - "installer.iss"
+      - ".github/workflows/build-mac.yml"
       - "tests/extension_setup.test.cjs"
       - "extension-*/**"
       - "backend/**"
@@ -38,6 +42,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: node --test tests/version.test.cjs
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
       - run: rustup show
