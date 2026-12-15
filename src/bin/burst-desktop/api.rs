@@ -107,6 +107,13 @@ pub async fn handle(
     ) {
         return StatusCode::FORBIDDEN.into_response();
     }
+    if path == "/updates"
+        && method == Method::POST
+        && (!headers.contains_key("origin")
+            || headers.get("x-burst-action").is_none_or(|v| v != "update"))
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
     let data = if bytes.is_empty() {
         json!({})
     } else {
@@ -149,6 +156,19 @@ async fn dispatch(
     let settings = || app.profile.lock().unwrap().settings.clone();
     let history = app.root.join("burst_history.json");
     let data = match (method, parts.as_slice()) {
+        ("GET", ["updates"]) => super::updates::handle(app.clone(), None).await?,
+        ("POST", ["updates"]) => {
+            super::updates::handle(
+                app.clone(),
+                Some(
+                    body["version"]
+                        .as_str()
+                        .ok_or("Missing version")?
+                        .to_owned(),
+                ),
+            )
+            .await?
+        }
         ("GET", ["settings"]) => json!({"settings":settings()}),
         ("POST", ["settings"]) => {
             json!({"settings":app.profile.lock().unwrap().settings(Some(&body["settings"]))?})

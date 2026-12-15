@@ -10,6 +10,7 @@ mod platform;
 mod profile;
 #[cfg(windows)]
 mod tray;
+mod updates;
 
 use axum::{
     Router,
@@ -49,6 +50,17 @@ async fn serve() -> Result<(), Error> {
         .nth(1)
         .filter(|link| link.starts_with("magnet:?") && link.len() <= 8192);
     let background = std::env::args().any(|arg| arg == "--headless" || arg == "--minimized");
+    if std::env::args().any(|arg| arg == "--after-update") {
+        for _ in 0..150 {
+            if tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .is_err()
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    }
     let listener = match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
         Ok(listener) => listener,
         Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
@@ -78,6 +90,7 @@ async fn serve() -> Result<(), Error> {
     app.resume_saved()?;
     let mut router = Router::new().route("/ws/{id}", get(api::socket));
     for path in [
+        "updates",
         "settings",
         "interfaces",
         "speedtest",
