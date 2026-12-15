@@ -1,0 +1,42 @@
+name: Native engine checks
+on:
+  push:
+    branches: [rust]
+  pull_request:
+    paths:
+      - "src/**"
+      - "Cargo.*"
+      - "tests/native*"
+      - "backend/**"
+      - ".github/workflows/native.yml"
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            library: burst.dll
+            executable: burst-engine.exe
+          - os: ubuntu-latest
+            library: libburst.so
+            executable: burst-engine
+          - os: macos-latest
+            library: libburst.dylib
+            executable: burst-engine
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: rustup show
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: python tests/native_bridge.py target/release/${{ matrix.library }} target/release/${{ matrix.executable }}
+      - run: node --check extension-chrome/background.js
+      - run: node --check extension-firefox/background.js

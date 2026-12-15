@@ -14,7 +14,7 @@ def load_history() -> List[Dict[str, Any]]:
     if not HISTORY_FILE.exists():
         return []
     try:
-        with open(HISTORY_FILE, "r") as f:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
         print(f"[HISTORY] Load error: {e}")
