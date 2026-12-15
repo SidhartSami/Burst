@@ -22,6 +22,10 @@ def load_history() -> List[Dict[str, Any]]:
 
 def save_to_history(job_dict: Dict[str, Any]):
     """Append a completed/failed job to history file."""
+    if os.environ.get("BURST_NATIVE_ENGINE"):
+        from native_engine import invoke
+        invoke("history-save", path=HISTORY_FILE, job=job_dict)
+        return
     history = load_history()
     
     # Check for duplicates by job_id
@@ -41,6 +45,10 @@ def save_to_history(job_dict: Dict[str, Any]):
 
 def clear_history():
     """Delete the history file."""
+    if os.environ.get("BURST_NATIVE_ENGINE"):
+        from native_engine import invoke
+        invoke("history-clear", path=HISTORY_FILE)
+        return
     try:
         if HISTORY_FILE.exists():
             HISTORY_FILE.unlink()

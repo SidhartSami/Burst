@@ -2,4 +2,6 @@
 mod bridge;
 pub mod checksum;
 pub mod download;
+mod history;
 pub mod merge;
+pub use bridge::execute;

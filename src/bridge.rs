@@ -2,9 +2,23 @@
 use crate::{checksum::Checksum, merge::Merge};
 use std::{panic::catch_unwind, slice};
 
-fn execute(input: &[u8]) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let request: serde_json::Value = serde_json::from_slice(input)?;
+pub fn execute(request: serde_json::Value) -> Result<Vec<u8>, crate::download::Error> {
     match request["operation"].as_str() {
+        Some("history-save" | "history-clear") => {
+            let path = request["path"].as_str().ok_or("Missing history path")?;
+            let job = if request["operation"] == "history-save" {
+                Some(
+                    request
+                        .get("job")
+                        .filter(|j| j.is_object())
+                        .ok_or("Missing history entry")?,
+                )
+            } else {
+                None
+            };
+            crate::history::update(std::path::Path::new(path), job)?;
+            Ok(br#"{"success":true}"#.to_vec())
+        }
         Some("merge") => {
             serde_json::from_value::<Merge>(request)?.run()?;
             Ok(br#"{"success":true}"#.to_vec())
@@ -38,7 +52,10 @@ pub unsafe extern "C" fn burst_files_v1(
     }
     catch_unwind(|| {
         let input = unsafe { slice::from_raw_parts(input, len) };
-        let (sign, data) = match execute(input) {
+        let (sign, data) = match serde_json::from_slice(input)
+            .map_err(Into::into)
+            .and_then(execute)
+        {
             Ok(bytes) => (1, bytes),
             Err(e) => (-1, e.to_string().into_bytes()),
         };
