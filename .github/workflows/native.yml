@@ -7,6 +7,8 @@ on:
       - "src/**"
       - "Cargo.*"
       - "tests/native*"
+      - "tests/extension_setup.test.cjs"
+      - "extension-*/**"
       - "backend/**"
       - ".github/workflows/native.yml"
 permissions:
@@ -40,3 +42,4 @@ jobs:
       - run: python tests/native_bridge.py target/release/${{ matrix.library }} target/release/${{ matrix.executable }}
       - run: node --check extension-chrome/background.js
       - run: node --check extension-firefox/background.js
+      - run: node --test tests/extension_setup.test.cjs
