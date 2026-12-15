@@ -16,6 +16,10 @@ pub struct Merge {
 
 impl Merge {
     pub fn run(&self) -> io::Result<()> {
+        self.publish(true)
+    }
+
+    pub fn publish(&self, replace: bool) -> io::Result<()> {
         let dir = self
             .output_path
             .parent()
@@ -61,7 +65,11 @@ impl Merge {
             }
         }
         out.as_file().sync_all()?;
-        out.persist(&self.output_path)?;
+        if replace {
+            out.persist(&self.output_path)?;
+        } else {
+            out.persist_noclobber(&self.output_path)?;
+        }
         Ok(())
     }
 }
@@ -84,6 +92,8 @@ fn ordered_atomic_merge() {
     assert!(m.run().is_err());
     assert_eq!(std::fs::read(&output).unwrap(), b"original");
     m.expected_chunk_sizes = Some(vec![3, 2]);
+    assert!(m.publish(false).is_err());
+    assert_eq!(std::fs::read(&output).unwrap(), b"original");
     m.run().unwrap();
     assert_eq!(std::fs::read(output).unwrap(), b"34512");
 }

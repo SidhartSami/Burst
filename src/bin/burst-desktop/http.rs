@@ -354,7 +354,7 @@ pub fn run(app: App, job: Job) -> Result<(), Error> {
         expected_size: total,
         expected_chunk_sizes: Some(sizes),
     }
-    .run()?;
+    .publish(false)?;
     cleanup(&paths, &manifest, &dir);
     Ok(())
 }
