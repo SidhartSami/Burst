@@ -1959,7 +1959,7 @@ export default function App() {
               <>
                 <h2 className="onboarding-title">Download faster from your browser</h2>
                 <p className="onboarding-text">
-                  Install our extension to right-click any link and send it directly to Burst.
+                  Choose your browser to install the optional extension. Keep Burst open, then right-click a link and choose “Download with Burst”.
                 </p>
                 <div className="extension-grid">
                   <button
@@ -2060,7 +2060,7 @@ export default function App() {
               type="button"
               className={`nav-item ${isExtensionsOpen ? 'active' : ''}`}
               onClick={() => setIsExtensionsOpen(prev => !prev)}
-              title="Extensions"
+              title="Get the Chrome or Firefox extension"
               aria-expanded={isExtensionsOpen}
               aria-haspopup="dialog"
             >

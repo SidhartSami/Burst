@@ -145,7 +145,7 @@ export default function ExtensionsPopover({
       <div className="extensions-popover-header">
         <h4 className="extensions-popover-title">Browser Integration</h4>
         <p className="extensions-popover-desc">
-          Install an extension to send browser downloads directly to Burst.
+          Add the optional extension for your browser. Keep Burst open to capture torrents and magnets or right-click a link to send it here.
         </p>
       </div>
 
