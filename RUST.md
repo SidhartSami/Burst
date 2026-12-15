@@ -1,22 +1,39 @@
 # Burst native engine
 
-This branch is an incremental port. The desktop app still needs Python. The standalone HTTP engine and native messaging host are separate executables. The existing installer still packages the original app.
+The preview runs the desktop API, WebSockets, HTTP workers, torrent sessions, scheduler and browser messaging host in Rust. React provides the interface. Running the preview requires no Python interpreter except when explicitly installing Python packages with the optional pip command. Published stable installers still use the original backend.
 
 ## Build and test
 
 With stable Rust and the platform's normal C linker installed, run the following commands from the repository root. The Python bridge smoke test requires Python 3.11 or later.
 
 ```powershell
+npm ci --prefix frontend
+npm run build --prefix frontend
 cargo fmt --check
 cargo test --locked
 cargo build --release --locked
+node tests/native_desktop.mjs
 python tests/native_bridge.py target/release/burst.dll target/release/burst-engine.exe
 node --test tests/extension_setup.test.cjs
 ```
 
 On Linux use `libburst.so`. On macOS use `libburst.dylib`. Both use `burst-engine` without a file extension. Linux builds need OpenSSL development libraries and pkg-config.
 
-## Desktop integration
+## Run the preview
+
+Run target/release/burst-desktop.exe from the repository root on Windows. Omit the .exe suffix on Linux and macOS. Use --headless to serve the UI without opening a window. The default address is http://127.0.0.1:59284. Close any stable instance first or use a separate profile and port. This example disables clipboard monitoring and DHT during local testing.
+
+~~~powershell
+$env:BURST_PROFILE = Join-Path $PWD "target/preview-profile"
+$env:BURST_PORT = "59321"
+$env:BURST_NO_CLIPBOARD = "1"
+$env:BURST_DISABLE_DHT = "1"
+./target/release/burst-desktop.exe
+~~~
+
+For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The preview installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
+
+## Legacy Python integration
 
 Set the environment variable in the shell that starts the source app. Use an absolute path to a trusted build. The shared library loads in the desktop process.
 
@@ -50,11 +67,10 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 
 ## Remaining parity work
 
-- Connect the transfer engine to the desktop job lifecycle. Cover persisted resume, adaptive scheduling, failover, bandwidth limits, cancellation, boost, progress events and disk preflight.
-- Port the HTTP API and WebSockets, interface discovery and speed tests, settings, scheduled jobs, batch scanning and the rest of the CLI.
-- Port torrent sessions, file selection controls, metadata, DHT and resume persistence. Only selected-byte progress uses the new engine.
-- Replace platform launchers, clipboard and tray integration, window controls, installer hooks and packaging. Verify upgrades from existing profiles on all three operating systems.
-- Compare matched real-network downloads and concurrent desktop responsiveness before switching defaults or making performance claims.
+- Compare adaptive HTTP scheduling, tail racing, network failover and legacy partial download recovery against the original engine.
+- Verify torrent resume and DHT across sessions. The current Rust library supports file inclusion and exclusion. Weighted priorities and torrent sessions bound to multiple adapters remain open.
+- Verify platform startup, tray behavior, magnet protocol registration, installer upgrades, and installed Chrome and Firefox integrations. Browser messaging tests use a local fixture.
+- Compare matched real-network downloads and concurrent desktop responsiveness. Keep the original Python code and regression tests available until parity has been established.
 
 ## Product opportunities
 

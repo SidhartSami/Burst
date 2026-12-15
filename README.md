@@ -25,7 +25,7 @@
 
 ## Rust preview
 
-The Rust branch includes an experimental native engine alongside the Python desktop app. See the [build instructions, test commands and remaining migration work](RUST.md). The published releases still use the existing engine.
+The rust branch builds Burst Desktop and the browser messaging host entirely in Rust with a React interface. The legacy Python app remains available for comparisons. See the [build instructions, test commands and remaining migration work](RUST.md). The published releases still use the existing engine.
 
 ## What is Burst?
 
