@@ -1,7 +1,9 @@
 [Setup]
 AppName=Burst
-AppVersion=2.1.0
-AppVerName=Burst v2.1.0
+#define BurstVersion "2.0.0"
+AppVersion={#BurstVersion}
+AppVerName=Burst {#BurstVersion} Rust Preview
+VersionInfoVersion={#BurstVersion}.0
 AppPublisher=SidhartSami
 AppPublisherURL=https://github.com/SidhartSami/Burst
 AppSupportURL=https://github.com/SidhartSami/Burst/issues

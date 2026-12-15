@@ -45,7 +45,8 @@ jobs:
           <key>CFBundleIdentifier</key><string>com.burst.download.manager</string>
           <key>CFBundleName</key><string>Burst</string>
           <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleVersion</key><string>2.1.0</string>
+          <key>CFBundleShortVersionString</key><string>2.0.0</string>
+          <key>CFBundleVersion</key><string>${{ github.run_number }}</string>
           </dict></plist>
           EOF
           codesign --force --deep --sign - dist/dmg/Burst.app
