@@ -5,3 +5,4 @@ pub mod download;
 mod history;
 pub mod merge;
 pub use bridge::execute;
+mod torrent;

@@ -1261,20 +1261,33 @@ async def _monitor_download(job: TorrentJob):
         if has_union and ti and num_pieces > 0:
             if (
                 getattr(job, "_cached_union_pieces", None) == union_pieces
-                and getattr(job, "_cached_priorities_len", None) == len(job.file_priorities)
+                and getattr(job, "_cached_priorities", None) == job.file_priorities
             ):
                 merged_wanted_bytes = getattr(job, "_cached_merged_wanted_bytes", 0)
             else:
                 p_len = ti.piece_length()
                 t_size = ti.total_size()
-                merged_wanted_bytes = 0
-                for idx in range(num_pieces):
-                    if union_pieces[idx] and _is_piece_wanted(ti, idx, job.file_priorities):
-                        p_start = idx * p_len
-                        p_bytes = min(p_len, t_size - p_start)
-                        merged_wanted_bytes += p_bytes
+                priorities = dict(job.file_priorities)
+                if os.environ.get("BURST_NATIVE_ENGINE") and priorities:
+                    from native_engine import invoke
+                    if not hasattr(job, "_native_file_sizes"):
+                        files = ti.files()
+                        job._native_file_sizes = [files.file_size(i) for i in range(ti.num_files())]
+                    merged_wanted_bytes = await asyncio.to_thread(
+                        invoke, "torrent-progress", piece_length=p_len, pieces=union_pieces,
+                        sizes=job._native_file_sizes, priorities=priorities,
+                    )
+                    if priorities != job.file_priorities:
+                        continue
+                else:
+                    merged_wanted_bytes = 0
+                    for idx in range(num_pieces):
+                        if union_pieces[idx] and _is_piece_wanted(ti, idx, job.file_priorities):
+                            p_start = idx * p_len
+                            p_bytes = min(p_len, t_size - p_start)
+                            merged_wanted_bytes += p_bytes
                 job._cached_union_pieces = list(union_pieces)
-                job._cached_priorities_len = len(job.file_priorities)
+                job._cached_priorities = priorities
                 job._cached_merged_wanted_bytes = merged_wanted_bytes
             max_selected_downloaded = max(max_selected_downloaded, merged_wanted_bytes)
 

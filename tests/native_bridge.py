@@ -43,6 +43,8 @@ def smoke(engine):
             expected = hashlib.new(algorithm, b"abc").hexdigest()
             result = invoke("verify-checksum", file_path=output, expected=expected.upper())
             assert result == dict(actual=expected, algorithm=algorithm, match=True, error=None)
+        assert invoke("torrent-progress", piece_length=8, sizes=[3, 9],
+                      pieces=[True, False], priorities={0: 0}) == 5
         print(f"{engine.name} passed")
 
 

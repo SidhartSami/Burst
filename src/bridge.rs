@@ -19,6 +19,10 @@ pub fn execute(request: serde_json::Value) -> Result<Vec<u8>, crate::download::E
             crate::history::update(std::path::Path::new(path), job)?;
             Ok(br#"{"success":true}"#.to_vec())
         }
+        Some("torrent-progress") => {
+            let progress: crate::torrent::Progress = serde_json::from_value(request)?;
+            Ok(serde_json::to_vec(&progress.selected_bytes()?)?)
+        }
         Some("merge") => {
             serde_json::from_value::<Merge>(request)?.run()?;
             Ok(br#"{"success":true}"#.to_vec())
