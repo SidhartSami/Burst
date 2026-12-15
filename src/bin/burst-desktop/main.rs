@@ -4,6 +4,7 @@ mod bt;
 mod http;
 mod jobs;
 mod network;
+mod pip;
 mod platform;
 mod profile;
 
@@ -16,8 +17,19 @@ use burst::download::Error;
 use std::path::PathBuf;
 use tower_http::services::ServeDir;
 
-#[tokio::main]
-async fn main() -> Result<(), Error> {
+fn main() -> Result<(), Error> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let command = args.iter().position(|v| v != "pip").unwrap_or(args.len());
+    if args.get(command).is_some_and(|v| v == "install") {
+        return pip::install(&args[command + 1..]);
+    }
+    let runtime = tokio::runtime::Runtime::new()?;
+    let result = runtime.block_on(serve());
+    // Blocking socket reads can outlive the event loop. Only committed ranges are resumable.
+    runtime.shutdown_timeout(std::time::Duration::from_secs(2));
+    result
+}
+async fn serve() -> Result<(), Error> {
     let port = std::env::var("BURST_PORT")
         .unwrap_or_else(|_| "59284".into())
         .parse::<u16>()?;
@@ -92,5 +104,8 @@ async fn main() -> Result<(), Error> {
     _=tokio::signal::ctrl_c()=>{}
     }
     app.save()?;
+    for job in app.jobs.lock().unwrap().values() {
+        job.lock().unwrap()["_closing"] = true.into();
+    }
     Ok(())
 }
