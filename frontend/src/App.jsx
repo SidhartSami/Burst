@@ -1,3 +1,4 @@
+import Updates from "./components/Updates";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import SpeedTrace from "./components/SpeedTrace";
 import { friendlyError } from "./utils/errors";
@@ -2002,6 +2003,7 @@ export default function App() {
         </div>}
       </div>
 
+      <Updates api={API_BASE} settings={activeTab === "settings"} />
       <div className={`main-layout ${isSidebarCollapsed ? 'collapsed' : ''}`}>
         <aside className="sidebar">
           <div className="nav-list" style={{ marginTop: '12px' }}>

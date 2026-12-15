@@ -3395,3 +3395,8 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
 .dark .alpine-empty {color:#a5c5e4}
 .alpine-empty + h3 {font-size:clamp(21px,2.2vw,30px);letter-spacing:-.045em}
 .alpine-empty ~ p {max-width:365px;text-wrap:balance}
+
+.update-bar {display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--border);font-size:13px}
+.update-bar span {color:var(--text-muted);overflow-wrap:anywhere}
+.update-bar button,.update-bar a {display:inline-flex;align-items:center;gap:6px}
+.update-bar button:disabled {cursor:wait;opacity:.65}
