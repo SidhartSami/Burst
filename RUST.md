@@ -78,3 +78,18 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 - Offer a per-network data budget and an automatic stop for metered hotspots. Show how many bytes each connection contributed.
 - Explain speed limits in the progress view. Distinguish a server that refuses ranges from a slow adapter or shared upstream connection.
 - Offer a private diagnostic export with URLs, tokens and local paths removed so users can report failed transfers safely.
+
+## Updates in the Rust preview
+
+Open **Settings → Check for updates**. Burst also checks the official GitHub latest-release endpoint when the UI opens and 24 hours have passed since its last successful check. GitHub receives the network request, including your IP address. The check sends no download URLs, filenames or profile data. The extension does not run the check.
+
+Choose **Later** to dismiss a prompt. **Update and restart** requires an idle queue and a writable, packaged Windows x64 installation. The app checks the release again, compares local SHA-256 digests and stages only changed or missing files. If verification fails, nothing is replaced. A failed file swap triggers rollback. Settings, downloads and history live outside the replacement list. A power loss during replacement may still require repair. Keep the full installer available.
+
+The client trusts GitHub over HTTPS and the official repository's release permissions. It checks GitHub's SHA-256 digests, which are not independent publisher signatures. Protect release access. For macOS, Linux and unpackaged development builds, a prompt links to the official release. Old Python installations do not contain this updater.
+
+### Publishing compatible Windows assets
+
+1. Build the Windows x64 release binaries and frontend from the same commit. Mark PREVIEW false in the updater for stable builds.
+2. Run `node package-updates.mjs target/update-2.0.0` with an empty output directory. Include **all** of the resulting files in a draft GitHub release alongside the full installers. Asset names must remain unchanged.
+3. Confirm the API reports a SHA-256 digest for each asset and compare it with the packaging log. Follow [VERSIONING.md](VERSIONING.md) for the desktop tag. Publish as stable only after verification. The historical Python tag, draft releases and prereleases are ignored.
+4. If the frontend introduces new resource types or filenames, ship support for those paths in the previous release first. The allowlist rejects unexpected files.

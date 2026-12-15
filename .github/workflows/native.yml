@@ -49,6 +49,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - if: runner.os == 'Windows'
+        run: node package-updates.mjs
       - run: python tests/native_bridge.py target/release/${{ matrix.library }} target/release/${{ matrix.executable }}
       - run: node tests/native_desktop.mjs
       - run: node --check extension-chrome/background.js
