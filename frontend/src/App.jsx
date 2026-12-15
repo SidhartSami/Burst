@@ -2001,7 +2001,7 @@ export default function App() {
 
       <div className="titlebar">
         <div className="titlebar-left">
-          <button className="titlebar-btn" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
+          <button aria-label="Toggle sidebar" aria-expanded={!isSidebarCollapsed} className="titlebar-btn" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
             <Menu size={16} />
           </button>
           <div className="titlebar-title">
@@ -2010,10 +2010,10 @@ export default function App() {
           </div>
         </div>
         <div className="titlebar-drag-region" />
-        <div className="window-controls">
+        {window.pywebview && <div className="window-controls">
           <button className="window-btn" onClick={() => handleWindowAction('minimize')}><Minus size={16} /></button>
           <button className="window-btn close" onClick={() => handleWindowAction('close')}><X size={16} /></button>
-        </div>
+        </div>}
       </div>
 
       <div className={`main-layout ${isSidebarCollapsed ? 'collapsed' : ''}`}>

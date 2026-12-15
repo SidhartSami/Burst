@@ -6,18 +6,18 @@
 
 :root {
   /* Light Mode */
-  --bg: #ffffff;
-  --sidebar: #f3f3f3;
+  --bg: #fbfcfe;
+  --sidebar: #edf3f8;
   --surface: #ffffff;
-  --surface-2: #f8f8f8;
-  --surface-hover: #f0f0f0;
-  --border: #e5e5e5;
-  --text: #1a1a1a;
-  --text-muted: #6e6e6e;
+  --surface-2: #f5f8fc;
+  --surface-hover: #e6eef6;
+  --border: #dae1e7;
+  --text: #142337;
+  --text-muted: #465669;
 
-  --accent: #f97316;
+  --accent: #bb420b;
   /* Brand Orange */
-  --accent-hover: #ea580c;
+  --accent-hover: #983307;
   --accent-dim: rgba(249, 115, 22, 0.1);
   --accent-text: #ffffff;
 
@@ -29,27 +29,27 @@
   --danger-dim: rgba(220, 38, 38, 0.1);
 
   --ethernet-color: #f97316;
-  --wifi-color: #f59e0b;
-  --extra-color: #c2410c;
+  --wifi-color: #2683bd;
+  --extra-color: #9470d4;
 
   --sidebar-hover: rgba(0, 0, 0, 0.04);
   --sidebar-selected: rgba(0, 0, 0, 0.08);
 }
 
 .dark {
-  --bg: #1e1e1e;
-  --sidebar: #252526;
-  --surface: #1e1e1e;
-  --surface-2: #2d2d30;
-  --surface-hover: #2a2d2e;
-  --border: #3c3c3c;
-  --text: #cccccc;
-  --text-muted: #858585;
+  --bg: #0c1624;
+  --sidebar: #101e30;
+  --surface: #16263b;
+  --surface-2: #1b3049;
+  --surface-hover: #223956;
+  --border: #31465d;
+  --text: #f1f6fb;
+  --text-muted: #aabed4;
 
-  --accent: #f97316;
-  --accent-hover: #fb923c;
+  --accent: #ff9259;
+  --accent-hover: #ffad79;
   --accent-dim: rgba(249, 115, 22, 0.2);
-  --accent-text: #ffffff;
+  --accent-text: #142337;
 
   --success: #4ade80;
   --success-dim: rgba(74, 222, 128, 0.15);
@@ -59,8 +59,8 @@
   --danger-dim: rgba(248, 113, 113, 0.15);
 
   --ethernet-color: #f97316;
-  --wifi-color: #f59e0b;
-  --extra-color: #c2410c;
+  --wifi-color: #69c2ff;
+  --extra-color: #b7a1ff;
 
   --sidebar-hover: rgba(255, 255, 255, 0.04);
   --sidebar-selected: rgba(255, 255, 255, 0.08);
@@ -3374,4 +3374,19 @@ gap: 6px;
   line-height: 15px;
   color: var(--text-muted);
   text-align: left;
+}
+
+/* Alpine desktop */
+.titlebar {background:var(--sidebar);border-bottom:1px solid var(--border)}
+.titlebar-title {font-size:16px;letter-spacing:-.04em;font-weight:800;color:var(--text)}
+.sidebar {background:linear-gradient(165deg,var(--sidebar) 55%,var(--accent-dim) 155%)}
+.nav-item {border-radius:10px;transition:background .18s,color .18s}
+.nav-item.active {background:var(--surface);color:var(--accent);box-shadow:0 2px 8px #1423370c,inset 0 0 0 1px var(--border);font-weight:700}
+.url-input,.torrent-file-pick-btn,.btn-secondary {border-radius:12px;background:var(--surface)}
+.url-input {min-width:0;padding-inline:16px;box-shadow:0 2px 5px #14233706}
+.btn-primary,.btn-primary-small {border-radius:24px;color:var(--accent-text);transition:transform .18s,background .18s}
+.btn-primary:not(:disabled):hover {transform:translateY(-1px)}
+button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after {transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
