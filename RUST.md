@@ -62,4 +62,3 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 - Offer a per-network data budget and an automatic stop for metered hotspots. Show how many bytes each connection contributed.
 - Explain speed limits in the progress view. Distinguish a server that refuses ranges from a slow adapter or shared upstream connection.
 - Offer a private diagnostic export with URLs, tokens and local paths removed so users can report failed transfers safely.
-

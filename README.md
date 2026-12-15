@@ -23,6 +23,10 @@
 
 ---
 
+## Rust preview
+
+The Rust branch includes an experimental native engine alongside the Python desktop app. See the [build instructions, test commands and remaining migration work](RUST.md). The published releases still use the existing engine.
+
 ## What is Burst?
 
 Most download managers are limited to a single physical internet connection. Even if your computer is plugged into Ethernet and simultaneously connected to high-speed Wi-Fi or a 5G mobile hotspot, standard software only utilizes one interface at a time.
