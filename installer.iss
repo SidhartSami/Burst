@@ -1,7 +1,7 @@
 [Setup]
 AppName=Burst
-AppVersion=2.0.0
-AppVerName=Burst v2.0.0
+AppVersion=2.1.0
+AppVerName=Burst v2.1.0
 AppPublisher=SidhartSami
 AppPublisherURL=https://github.com/SidhartSami/Burst
 AppSupportURL=https://github.com/SidhartSami/Burst/issues
@@ -13,7 +13,7 @@ UninstallDisplayIcon={app}\Burst.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=Output
-OutputBaseFilename=Burst_Setup_v2.0.0
+OutputBaseFilename=Burst_Rust_Preview_Setup
 PrivilegesRequired=admin
 ChangesEnvironment=yes
 UsedUserAreasWarning=no
@@ -24,15 +24,13 @@ DisableWelcomePage=no
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; This grabs the EXE you just built with PyInstaller
-Source: "dist\Burst\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-; We also include the logo in the install folder just in case
+Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs
+Source: "complete.wav"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; Native messaging host
-Source: "dist\native_host.exe";          DestDir: "{app}"; Flags: ignoreversion
-Source: "backend\native_host.py";           DestDir: "{app}"; Flags: ignoreversion
-Source: "backend\native_host.bat";          DestDir: "{app}"; Flags: ignoreversion
+Source: "target\release\native_host.exe";          DestDir: "{app}"; Flags: ignoreversion
 Source: "backend\com.burst.download.manager.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "backend\com.burst.download.manager.firefox.json"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -79,20 +77,10 @@ Name: "{group}\Burst"; Filename: "{app}\Burst.exe"; AppUserModelID: "Burst.Downl
 Name: "{commondesktop}\Burst"; Filename: "{app}\Burst.exe"; AppUserModelID: "Burst.DownloadManager"; Tasks: desktopicon
 
 [Run]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Burst"" dir=in action=allow program=""{app}\Burst.exe"" enable=yes"; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Burst"" dir=out action=allow program=""{app}\Burst.exe"" enable=yes"; Flags: runhidden
-Filename: "{app}\Burst.exe"; Description: "{cm:LaunchProgram,Burst}"; Flags: nowait postinstall skipifsilent runascurrentuser
-
-[UninstallRun]
-Filename: "{cmd}"; Parameters: "/C taskkill /F /IM Burst.exe /T >nul 2>&1"; Flags: runhidden
-Filename: "{cmd}"; Parameters: "/C taskkill /F /IM native_host.exe /T >nul 2>&1"; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Burst"""; Flags: runhidden
+Filename: "{app}\Burst.exe"; Description: "{cm:LaunchProgram,Burst}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
-Type: filesandordirs; Name: "{localappdata}\Burst"
-Type: filesandordirs; Name: "{userappdata}\Burst"
-
+Type: files; Name: "{app}\burst-cli.bat"
 
 [Code]
 function EscapeJsonPath(Path: String): String;
@@ -188,11 +176,5 @@ begin
   if CurUninstallStep = usUninstall then
   begin
     RemovePath(ExpandConstant('{app}'));
-  end;
-  if CurUninstallStep = usPostUninstall then
-  begin
-    DelTree(ExpandConstant('{app}'), True, True, True);
-    DelTree(ExpandConstant('{localappdata}\Burst'), True, True, True);
-    DelTree(ExpandConstant('{userappdata}\Burst'), True, True, True);
   end;
 end;

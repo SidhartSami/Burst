@@ -1,9 +1,6 @@
 @echo off
-title Burst Download Manager
 cd /d "%~dp0"
-echo ========================================================
-echo   Starting Burst Download Manager...
-echo   Web UI will also be accessible at: http://127.0.0.1:59284
-echo ========================================================
-python backend\main.py
-pause
+if not exist frontend\node_modules call npm.cmd ci --prefix frontend || exit /b 1
+call npm.cmd run build --prefix frontend || exit /b 1
+cargo build --locked --release --bins || exit /b 1
+target\release\burst-desktop.exe %*
