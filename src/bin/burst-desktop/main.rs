@@ -1,3 +1,4 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod actions;
 mod api;
 mod bt;
@@ -7,6 +8,8 @@ mod network;
 mod pip;
 mod platform;
 mod profile;
+#[cfg(windows)]
+mod tray;
 
 use axum::{
     Router,
@@ -42,7 +45,36 @@ async fn serve() -> Result<(), Error> {
                 .unwrap_or_default();
             PathBuf::from(home).join("Burst")
         });
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
+    let background = std::env::args().any(|arg| arg == "--headless" || arg == "--minimized");
+    let listener = match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
+        Ok(listener) => listener,
+        Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
+            let host = format!("http://127.0.0.1:{port}");
+            let client = reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(3))
+                .build()?;
+            let settings = client
+                .get(format!("{host}/settings"))
+                .send()
+                .await?
+                .json::<serde_json::Value>()
+                .await?;
+            if !settings["settings"]["DOWNLOAD_PATH"].is_string() {
+                return Err(e.into());
+            }
+            if !background {
+                client
+                    .post(format!("{host}/show"))
+                    .send()
+                    .await?
+                    .error_for_status()?;
+            }
+            return Ok(());
+        }
+        Err(e) => return Err(e.into()),
+    };
     let app = jobs::Manager::open(root, port)?;
     app.resume_saved()?;
     let mut router = Router::new().route("/ws/{id}", get(api::socket));
@@ -90,7 +122,11 @@ async fn serve() -> Result<(), Error> {
         .fallback_service(ServeDir::new(ui))
         .with_state(app.clone());
     tokio::spawn(app.clone().tick());
-    if !std::env::args().any(|arg| arg == "--headless") {
+    #[cfg(windows)]
+    if std::env::var_os("BURST_PROFILE").is_none() {
+        tray::start(app.clone())
+    }
+    if !background {
         platform::show(port)?;
     }
     if std::env::var_os("BURST_NO_CLIPBOARD").is_none() {
