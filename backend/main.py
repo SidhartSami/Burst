@@ -935,6 +935,10 @@ def _calculate_hash(file_path: str, expected: str, algorithm: Optional[str] = No
     if not file_path or not isinstance(file_path, str) or not os.path.exists(file_path):
         return {"match": False, "actual": "", "algorithm": "", "error": "File not found"}
 
+    if os.environ.get("BURST_NATIVE_ENGINE"):
+        from native_engine import invoke
+        return invoke("verify-checksum", file_path=file_path, expected=expected, algorithm=algorithm)
+
     expected_clean = expected.strip().lower()
     algo = algorithm
     if not algo:
