@@ -45,6 +45,9 @@ async fn serve() -> Result<(), Error> {
                 .unwrap_or_default();
             PathBuf::from(home).join("Burst")
         });
+    let magnet = std::env::args()
+        .nth(1)
+        .filter(|link| link.starts_with("magnet:?") && link.len() <= 8192);
     let background = std::env::args().any(|arg| arg == "--headless" || arg == "--minimized");
     let listener = match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
         Ok(listener) => listener,
@@ -65,11 +68,7 @@ async fn serve() -> Result<(), Error> {
                 return Err(e.into());
             }
             if !background {
-                client
-                    .post(format!("{host}/show"))
-                    .send()
-                    .await?
-                    .error_for_status()?;
+                platform::show_link(port, magnet.as_deref())?;
             }
             return Ok(());
         }
@@ -127,7 +126,7 @@ async fn serve() -> Result<(), Error> {
         tray::start(app.clone())
     }
     if !background {
-        platform::show(port)?;
+        platform::show_link(port, magnet.as_deref())?;
     }
     if std::env::var_os("BURST_NO_CLIPBOARD").is_none() {
         platform::monitor(app.clone())

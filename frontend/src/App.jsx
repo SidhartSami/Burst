@@ -1190,6 +1190,14 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const link = new URLSearchParams(window.location.hash.slice(1)).get("magnet");
+    if (!link?.startsWith("magnet:?")) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    handleUrlChange(link);
+    handleOpenTorrentModal(link);
+  }, []);
+
   const handleOpenTorrentModal = async (source, customName = null) => {
     const cleanSource = cleanInputPath(source);
     if (!cleanSource) return;

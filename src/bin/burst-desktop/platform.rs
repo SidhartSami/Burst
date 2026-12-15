@@ -4,7 +4,18 @@ use serde_json::json;
 use std::{process::Command, time::Duration};
 
 pub fn show(port: u16) -> Result<(), Error> {
-    let url = format!("http://127.0.0.1:{port}/");
+    show_link(port, None)
+}
+
+pub fn show_link(port: u16, magnet: Option<&str>) -> Result<(), Error> {
+    let mut url = format!("http://127.0.0.1:{port}/");
+    if let Some(link) = magnet {
+        url.push_str("#magnet=");
+        url.push_str(
+            &percent_encoding::utf8_percent_encode(link, percent_encoding::NON_ALPHANUMERIC)
+                .to_string(),
+        );
+    }
     #[cfg(windows)]
     for base in ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"] {
         if let Some(dir) = std::env::var_os(base) {
