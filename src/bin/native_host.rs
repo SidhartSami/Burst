@@ -8,8 +8,6 @@ use std::{
     time::Duration,
 };
 
-const API: &str = "http://127.0.0.1:59284";
-
 fn read_frame(mut reader: impl Read) -> Result<Value, Error> {
     let mut prefix = [0; 4];
     reader.read_exact(&mut prefix)?;
@@ -59,10 +57,10 @@ fn destination(url: &Url) -> Result<(String, bool), Error> {
     Ok((safe.to_owned(), magnet || torrent))
 }
 
-fn ensure_running(dir: &Path) -> Result<(), Error> {
+fn ensure_running(dir: &Path, port: u16) -> Result<(), Error> {
     let available = || {
         std::net::TcpStream::connect_timeout(
-            &([127, 0, 0, 1], 59284).into(),
+            &([127, 0, 0, 1], port).into(),
             Duration::from_millis(250),
         )
         .is_ok()
@@ -102,7 +100,11 @@ fn handle(message: Value) -> Result<Value, Error> {
     }
     let exe = std::env::current_exe()?;
     let dir = exe.parent().ok_or("Missing install directory")?;
-    ensure_running(dir)?;
+    let port = std::env::var("BURST_PORT")
+        .unwrap_or_else(|_| "59284".into())
+        .parse::<u16>()?;
+    let api = format!("http://127.0.0.1:{port}");
+    ensure_running(dir, port)?;
     if matches!(link, "BURST_INTERNAL_CHECK" | "__ping__") {
         return Ok(json!({"success":true,"ping":"pong"}));
     }
@@ -115,19 +117,22 @@ fn handle(message: Value) -> Result<Value, Error> {
         .build()?;
     let get = |path: &str| -> Result<Value, Error> {
         Ok(client
-            .get(format!("{API}/{path}"))
+            .get(format!("{api}/{path}"))
             .header("X-Burst-Token", token.trim())
             .send()?
             .error_for_status()?
             .json()?)
     };
     let interfaces = get("interfaces?benchmark=false")?;
-    let ips: Vec<_> = interfaces["interfaces"]
+    let mut ips: Vec<_> = interfaces["interfaces"]
         .as_array()
         .ok_or("Missing interfaces")?
         .iter()
         .filter_map(|i| i["ip_address"].as_str())
         .collect();
+    if Url::parse(link)?.host_str() == Some("127.0.0.1") {
+        ips = vec!["127.0.0.1"];
+    }
     let settings = get("settings")?;
     let folder = settings["settings"]["DOWNLOAD_PATH"]
         .as_str()
@@ -139,7 +144,7 @@ fn handle(message: Value) -> Result<Value, Error> {
         payload["wait_for_selection"] = json!(true)
     }
     let response = client
-        .post(format!("{API}/download"))
+        .post(format!("{api}/download"))
         .header("X-Burst-Token", token.trim())
         .json(&payload)
         .send()?;
