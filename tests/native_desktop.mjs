@@ -2,7 +2,7 @@
 import {spawn} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {join, resolve, dirname} from 'node:path';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
@@ -45,6 +45,17 @@ async function api(path,data,method=data?'POST':'GET'){
  const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const text=await r.text();assert.ok(r.ok,path+' '+r.status+' '+text.slice(0,300));return JSON.parse(text)
 }
+async function host(url){
+ const child=spawn(join(dirname(binary),'native_host'+(process.platform==='win32'?'.exe':'')),[],{windowsHide:true,env:{...process.env,BURST_PORT:String(port)}});
+ const input=Buffer.from(JSON.stringify({url}));
+ const header=Buffer.alloc(4);header.writeUInt32LE(input.length);
+ child.stdin.end(Buffer.concat([header,input]));
+ const frames=[];for await(const chunk of child.stdout)frames.push(chunk);
+ const result=Buffer.concat(frames);
+ assert.equal(result.readUInt32LE(),result.length-4);
+ const message=JSON.parse(result.subarray(4));assert.ok(message.success,message.error);
+ return message;
+}
 async function stop(){
  const exit=once(proc,'exit',{signal:AbortSignal.timeout(7000)});await fetch(base+'/shutdown',{method:'POST'}).catch(()=>{});assert.equal((await exit)[0],0)
 }
@@ -72,7 +83,10 @@ try{
  await api(path+'/resume',{});
  await until(async()=> (await api(path)).total_downloaded>0);
  await api(path+'/pause',{});
+ const {job_id:second}=await api('/download',{...payload('second'),paused:true});
  await stop();await launch();
+ assert.equal((await api('/download/'+second)).status,'paused');
+ await api('/download/'+second+'/cancel',{});
  assert.equal((await api(path)).status,'paused');
  const progress=ws('/ws/'+id);await once(progress.socket,'open');
  await api(path+'/resume',{});
@@ -82,6 +96,11 @@ try{
  assert.equal(sha(await readFile(join(root,'a'))),sha(bytes));
  assert.ok((await api('/verify-checksum',{file_path:join(root,'a'),expected:sha(bytes)})).match);
  console.log('Verified range transfer, restart, WebSockets, history and checksums');
+ assert.equal((await host('__ping__')).ping,'pong');
+ const routed=await host(origin+'/plain');
+ await until(async()=> (await api('/download/'+routed.data.job_id)).status==='completed');
+ assert.equal(await readFile(join(root,'plain'),'utf8'),'text');
+ console.log('Verified native messaging framing and browser-to-desktop transfer');
  const schedule=await api('/schedule',{...payload('b'),url:origin+'/plain',repeat:'once',scheduled_time:new Date(Date.now()+1500).toISOString()});
  assert.ok(schedule.schedule_id);
  await until(async()=> (await api('/history')).history.find(j=>j.output_path===join(root,'b')));
