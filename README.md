@@ -10,7 +10,7 @@
 | Edition | Status | Get started |
 | --- | --- | --- |
 | **Burst 1.x · Python** | Stable desktop app | [Windows installer](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst_Setup_v2.0.0.exe) · [macOS DMG](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Mac.dmg) · [Linux AppImage](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Linux.AppImage) |
-| **Burst 2.0 · Rust** | Developer preview | [Source](https://github.com/SidhartSami/Burst/tree/rust) · [Build and test](https://github.com/SidhartSami/Burst/blob/rust/RUST.md) · [CI results](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) |
+| **Burst 2.0 · Rust** | Developer preview | [Source](https://github.com/SidhartSami/Burst/tree/main) · [Build and test](https://github.com/SidhartSami/Burst/blob/main/RUST.md) · [CI results](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) |
 
 The original Python installer and Git tag still display `v2.0.0`. We kept the files and URLs unchanged so existing links work. [How version numbers work](VERSIONING.md)
 
@@ -39,16 +39,16 @@ The preview pairs a Rust desktop service and browser messaging host with a React
 
 On one Windows PC, the Rust engine calculated selected-file progress for a 500-file test torrent in **0.56 ms** versus **237 ms** for Python. The median 64 MiB file merge took **184 ms** versus **187 ms**. Both comparisons used five timed samples. Network transfer rates depend on your connections and the server.
 
-[Progress benchmark](https://github.com/SidhartSami/Burst/blob/rust/tests/benchmark_native_progress.py) · [Merge benchmark](https://github.com/SidhartSami/Burst/blob/rust/tests/benchmark_native_files.py)
+[Progress benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_progress.py) · [Merge benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_files.py)
 
-Use the stable edition if you rely on multi-adapter torrent sessions or weighted file priorities. [Remaining preview work](https://github.com/SidhartSami/Burst/blob/rust/RUST.md#remaining-parity-work)
+The Rust source now supports torrent file priorities and multiple source addresses for TCP peers. The published Rust preview predates those changes. [Remaining preview work](https://github.com/SidhartSami/Burst/blob/main/RUST.md#remaining-parity-work)
 
 ## Development
 
 For the preview, use stable Rust, a platform linker and Node.js 24.
 
 ```sh
-git clone --branch rust https://github.com/SidhartSami/Burst.git
+git clone https://github.com/SidhartSami/Burst.git
 cd Burst
 npm ci --prefix frontend
 npm run build --prefix frontend
@@ -56,7 +56,7 @@ cargo test --locked
 cargo run --release --locked --bin burst-desktop
 ```
 
-For the Python edition, use the [main branch](https://github.com/SidhartSami/Burst/tree/main). Build the frontend as above, install [backend dependencies](https://github.com/SidhartSami/Burst/blob/main/backend/requirements.txt) in a virtual environment and launch `python backend/main.py` on Windows. Linux and macOS use `launch_linux.py` and `launch_mac.py`.
+For the Python edition, use the [Python source snapshot](https://github.com/SidhartSami/Burst/tree/163d712). Build the frontend as above, install [backend dependencies](https://github.com/SidhartSami/Burst/blob/163d712/backend/requirements.txt) in a virtual environment and launch `python backend/main.py` on Windows. Linux and macOS use `launch_linux.py` and `launch_mac.py`.
 
 When [filing a bug](https://github.com/SidhartSami/Burst/issues/new), include your edition, OS, connection types and steps to reproduce. Remove private URLs, tokens and personal file paths from logs.
 
