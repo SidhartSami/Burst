@@ -14,7 +14,7 @@ use std::{
 const REPO: &str = "SidhartSami/Burst";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const PREFIX: &str = "burst-win-x64-";
-const PREVIEW: bool = true;
+const PREVIEW: bool = false;
 
 fn numbers(s: &str) -> Option<[u32; 3]> {
     let fields: Vec<u32> = s
@@ -298,6 +298,7 @@ mod tests {
     fn stable_tags_only() {
         for (tag, allowed) in [
             ("desktop-v2.0.1", true),
+            ("desktop-v2.0.0", false),
             ("desktop-v2.10.0", true),
             ("desktop-v1.9.0", false),
             ("desktop-v2.0.1-rc", false),

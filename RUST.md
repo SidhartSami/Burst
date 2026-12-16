@@ -1,6 +1,6 @@
 # Burst native engine
 
-The preview runs the desktop API, WebSockets, HTTP workers, torrent sessions, scheduler and browser messaging host in Rust. React provides the interface. Running the preview requires no Python interpreter except when explicitly installing Python packages with the optional pip command. Published stable installers still use the original backend.
+Burst 2.0 runs the desktop API, WebSockets, HTTP workers, torrent sessions, scheduler and browser messaging host in Rust. React provides the interface. Running Burst requires no Python interpreter except when explicitly installing Python packages with the optional pip command.
 
 ## Build and test
 
@@ -19,7 +19,7 @@ node --test tests/extension_setup.test.cjs
 
 On Linux use `libburst.so`. On macOS use `libburst.dylib`. Both use `burst-engine` without a file extension. Linux builds need OpenSSL development libraries and pkg-config.
 
-## Run the preview
+## Run Burst from source
 
 Run target/release/burst-desktop.exe from the repository root on Windows. Omit the .exe suffix on Linux and macOS. Use --headless to serve the UI without opening a window. The default address is http://127.0.0.1:59284. Close any stable instance first or use a separate profile and port. This example disables clipboard monitoring and DHT during local testing.
 
@@ -31,7 +31,7 @@ $env:BURST_DISABLE_DHT = "1"
 ./target/release/burst-desktop.exe
 ~~~
 
-For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The preview installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
+For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The Windows installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
 
 ## Legacy Python integration
 
@@ -85,7 +85,7 @@ On first launch with a Python queue present, Rust adds eligible active torrents 
 
 Run `node tests/native_desktop.mjs` with `BURST_LEGACY_PYTHON` set to a Python interpreter that has libtorrent installed to verify the upgrade.
 
-## Updates in the Rust preview
+## Desktop updates
 
 Burst checks the official GitHub latest-release endpoint shortly after the UI opens and every 24 hours while it remains open. The update banner appears when a compatible release is available. GitHub receives the network request, including your IP address. The check sends no download URLs, filenames or profile data. The extension does not run the check.
 

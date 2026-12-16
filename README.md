@@ -9,8 +9,8 @@
 
 | Edition | Status | Get started |
 | --- | --- | --- |
-| **Burst 1.x · Python** | Stable desktop app | [Windows installer](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst_Setup_v2.0.0.exe) · [macOS DMG](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Mac.dmg) · [Linux AppImage](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Linux.AppImage) |
-| **Burst 2.0 · Rust** | Developer preview | [Source](https://github.com/SidhartSami/Burst/tree/main) · [Build and test](https://github.com/SidhartSami/Burst/blob/main/RUST.md) · [CI results](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) |
+| **Burst 1.x · Python** | Previous desktop generation | [Windows installer](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst_Setup_v2.0.0.exe) · [macOS DMG](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Mac.dmg) · [Linux AppImage](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Linux.AppImage) |
+| **Burst 2.0 · Rust** | Stable desktop app | [Downloads](https://sidhartsami.github.io/getburst/download) · [Source](https://github.com/SidhartSami/Burst/tree/main) · [Build and test](https://github.com/SidhartSami/Burst/blob/main/RUST.md) · [CI results](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) |
 
 The original Python installer and Git tag still display `v2.0.0`. We kept the files and URLs unchanged so existing links work. [How version numbers work](VERSIONING.md)
 
@@ -35,17 +35,17 @@ Install **Burst Desktop first**. With the app running, add the extension and rig
 
 ## What changes in Burst 2.0?
 
-The preview pairs a Rust desktop service and browser messaging host with a React interface. The Windows preview runs without a bundled Python interpreter. Its optional pip command uses your Python environment.
+Burst 2.0 pairs a Rust desktop service and browser messaging host with a React interface. The Windows app runs without a bundled Python interpreter. Its optional pip command uses your Python environment.
 
 On one Windows PC, the Rust engine calculated selected-file progress for a 500-file test torrent in **0.56 ms** versus **237 ms** for Python. The median 64 MiB file merge took **184 ms** versus **187 ms**. Both comparisons used five timed samples. Network transfer rates depend on your connections and the server.
 
 [Progress benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_progress.py) · [Merge benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_files.py)
 
-The Rust source now supports torrent file priorities and multiple source addresses for TCP peers. The published Rust preview predates those changes. [Remaining preview work](https://github.com/SidhartSami/Burst/blob/main/RUST.md#remaining-parity-work)
+Burst 2.0 supports torrent file priorities and multiple source addresses for TCP peers. A physical Wi-Fi transfer passed. Combined Wi-Fi and Ethernet testing is still pending. [Validation notes](https://github.com/SidhartSami/Burst/blob/main/RUST.md#remaining-parity-work)
 
 ## Development
 
-For the preview, use stable Rust, a platform linker and Node.js 24.
+To build the Rust app, use stable Rust, a platform linker and Node.js 24.
 
 ```sh
 git clone https://github.com/SidhartSami/Burst.git

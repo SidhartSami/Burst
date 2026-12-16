@@ -2,7 +2,7 @@
 AppName=Burst
 #define BurstVersion "2.0.0"
 AppVersion={#BurstVersion}
-AppVerName=Burst {#BurstVersion} Rust Preview
+AppVerName=Burst {#BurstVersion}
 VersionInfoVersion={#BurstVersion}.0
 AppPublisher=SidhartSami
 AppPublisherURL=https://github.com/SidhartSami/Burst
@@ -15,7 +15,7 @@ UninstallDisplayIcon={app}\Burst.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=Output
-OutputBaseFilename=Burst_Rust_Preview_Setup
+OutputBaseFilename=Burst_2.0.0_Windows_x64_Setup
 PrivilegesRequired=lowest
 ChangesEnvironment=yes
 UsedUserAreasWarning=no

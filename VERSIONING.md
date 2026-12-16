@@ -1,6 +1,6 @@
 # Burst releases
 
-**Burst 1.x** is the original Python desktop line. **Burst 2.0** is the Rust rewrite, currently in preview. The stable installer, About screen and historical tag may say `v2.0.0` because that number was published before this naming change. The [original release](https://github.com/SidhartSami/Burst/releases/tag/v2.0.0) keeps its tag and asset names so bookmarks, checksums and automated downloads remain valid.
+**Burst 1.x** is the original Python desktop line. **Burst 2.0** is the Rust rewrite. The original Python installer, About screen and historical tag may say `v2.0.0` because that number was published before this naming change. The [original release](https://github.com/SidhartSami/Burst/releases/tag/v2.0.0) keeps its tag and asset names so bookmarks, checksums and automated downloads remain valid.
 
 ## Choosing a version
 
