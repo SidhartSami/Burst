@@ -1,5 +1,5 @@
 // End-to-end tests use a loopback HTTP fixture, isolated profile and a real desktop process.
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname} from 'node:path';
@@ -147,6 +147,38 @@ try{
   console.log('Verified torrent priority, skipped files, peer source sockets and file integrity');
  } finally {
   peers.close();
+ }
+ if (process.env.BURST_LEGACY_PYTHON) {
+  const legacy = await torrentPeers(origin+'/tracker', data=>{torrentAnnounce=data});
+  try {
+   const torrentPath=join(root,'python-partial.torrent');
+   const output=join(root,'python-downloads');
+   await writeFile(torrentPath,legacy.torrent);
+   await stop();
+   const generated=spawnSync(process.env.BURST_LEGACY_PYTHON,[
+    'tests/make_python_partial_torrent.py',torrentPath,output,root,
+   ],{encoding:'utf8'});
+   assert.equal(generated.status,0,generated.stderr);
+   const id=generated.stdout.trim().split(/\r?\n/).at(-1);
+   await launch();
+   const route='/download/'+id;
+   assert.equal((await api(route)).status,'paused');
+   await api(route+'/resume',{});
+   await until(async()=>{
+    const state=await api(route);
+    assert.notEqual(state.status,'failed',state.error);
+    return state.status==='completed';
+   });
+   assert.equal(sha(await readFile(join(output,'priority','z.bin'))),sha(legacy.expected));
+   assert.ok(legacy.requests.length>0);
+   assert.ok(legacy.requests.every(request=>request.piece!==1),'Python-verified piece was downloaded again');
+   await stop();
+   await launch();
+   assert.ok(!(await api('/active-jobs')).job_ids.includes(id),'completed import must not reappear');
+   console.log('Verified Python libtorrent partial-file import and resume without fetching its existing piece');
+  } finally {
+   legacy.close();
+  }
  }
  await stop();
 }finally{

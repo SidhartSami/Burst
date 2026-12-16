@@ -231,6 +231,34 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
         }
         sleep(Duration::from_millis(200)).await;
     };
+    let output = if input["legacy_python_layout"] == true
+        && meta
+            .info
+            .files
+            .as_ref()
+            .is_some_and(|files| files.len() > 1)
+    {
+        // libtorrent places a multi-file torrent under its metainfo root.
+        let mut path = std::path::PathBuf::from(output);
+        let name = meta
+            .info
+            .name
+            .as_ref()
+            .map(|name| String::from_utf8_lossy(name.as_ref()));
+        if let Some(name) = name.filter(|name| !name.is_empty()) {
+            if !path
+                .file_name()
+                .is_some_and(|tail| tail.eq_ignore_ascii_case(name.as_ref()))
+            {
+                path.push(name.as_ref());
+            }
+        }
+        path.to_str()
+            .ok_or("Invalid Python torrent output path")?
+            .to_owned()
+    } else {
+        output
+    };
     let session = session(app).await?;
     let opts = AddTorrentOptions {
         output_folder: Some(output),

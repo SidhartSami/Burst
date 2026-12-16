@@ -81,6 +81,7 @@ pub fn active_request(v: &Value) -> Value {
         "file_priorities",
         "wait_for_selection",
         "boosted",
+        "legacy_python_layout",
     ];
     let mut out = json!({"paused":v["status"]=="paused"});
     for k in keys {
@@ -274,9 +275,62 @@ impl Manager {
         for job in data.as_array().ok_or("Invalid job state")? {
             self.start(job.clone(), true)?;
         }
+        let marker = self.root.join("python-torrents-imported.json");
+        let imported = !marker.exists() && self.import_python_torrents();
         self.restoring
             .store(false, std::sync::atomic::Ordering::Release);
-        self.save()
+        self.save()?;
+        if imported {
+            profile::write(&marker, &json!(true))?;
+        }
+        Ok(())
+    }
+    fn import_python_torrents(self: &App) -> bool {
+        let legacy = self.root.join("burst_active_jobs.json");
+        let records = match profile::read(&legacy, Value::Null) {
+            Ok(records) => records,
+            Err(error) => {
+                eprintln!("Python torrent import: {error}");
+                return false;
+            }
+        };
+        let Some(torrents) = records["torrents"].as_array() else {
+            return false;
+        };
+        for entry in torrents {
+            if terminal(entry) {
+                continue;
+            }
+            let (Some(id), Some(uri), Some(path)) = (
+                entry["job_id"].as_str(),
+                entry["magnet_uri"].as_str(),
+                entry["output_path"].as_str(),
+            ) else {
+                continue;
+            };
+            let Ok(id) = Uuid::parse_str(id) else {
+                continue;
+            };
+            if self.find(&id.to_string()).is_ok()
+                || !torrent(uri)
+                || !Path::new(path).is_absolute()
+                || (!uri.starts_with("magnet:")
+                    && !uri.starts_with("http://")
+                    && !uri.starts_with("https://")
+                    && !Path::new(uri).is_file())
+            {
+                continue;
+            }
+            let mut request = entry.clone();
+            request["url"] = json!(uri);
+            request["paused"] = json!(true);
+            request["wait_for_selection"] = json!(false);
+            request["legacy_python_layout"] = json!(true);
+            if let Err(error) = self.start(request, true) {
+                eprintln!("Python torrent {id}: {error}");
+            }
+        }
+        true
     }
     pub async fn tick(self: App) {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
