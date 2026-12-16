@@ -4,6 +4,7 @@
 // All other files (PDFs, documents, media, executables, web pages, etc.) download normally in browser.
 // No popup, no settings, no dropdown.
 
+const SETUP_URL = "https://sidhartsami.github.io/getburst/welcome";
 const NATIVE_HOST = "com.burst.download.manager";
 const API_BASE = "http://127.0.0.1:59284";
 
@@ -30,7 +31,7 @@ function setIconStatus(online) {
     actionApi.setTitle({
       title: online
         ? "Burst is running"
-        : "Burst is offline (open Burst to connect)",
+        : "Burst is offline. Click to install or open the desktop app.",
     });
   }
 }
@@ -60,7 +61,7 @@ chrome.runtime.onStartup.addListener(() => checkBurstStatus());
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {
-    chrome.tabs.create({ url: "https://sidhartsami.github.io/getburst/welcome" });
+    chrome.tabs.create({ url: SETUP_URL });
   }
   checkBurstStatus();
   setupContextMenu();
@@ -85,7 +86,7 @@ if (actionApi && actionApi.onClicked) {
         await fetch(`${API_BASE}/show`, { method: "POST" });
       } catch (e) {}
     } else {
-      notify("Burst is Offline", "Open the Burst application to connect.", true);
+      chrome.tabs.create({ url: SETUP_URL });
     }
   });
 }

@@ -21,7 +21,12 @@ async def merge_chunks(
     # ponytail: ceiling: requires 2x file size free disk space during assembly; upgrade: Milestone 4 preflight disk space check
     temp_output = output_path.with_suffix(output_path.suffix + f".merge_tmp_{uuid.uuid4().hex[:8]}")
 
-    def _merge() -> int:
+    def _merge() -> None:
+        if os.environ.get('BURST_NATIVE_ENGINE'):
+            from native_engine import invoke
+            invoke('merge', chunk_paths=chunk_paths, output_path=output_path,
+                   expected_size=expected_size, expected_chunk_sizes=expected_chunk_sizes)
+            return
         # Step 1: Pre-verify all chunk files exist and match sizes
         for idx, chunk in enumerate(chunk_paths):
             if not chunk.exists():
@@ -61,7 +66,7 @@ async def merge_chunks(
 
             # Step 3: Atomic replace to final output
             os.replace(temp_output, output_path)
-            return written
+            return
         finally:
             if temp_output.exists():
                 try:

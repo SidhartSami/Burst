@@ -187,6 +187,8 @@ export default function TorrentAddModal({
   // Track if initial selection has been performed so "None" button works permanently
   const hasInitializedSelectionRef = useRef(false);
 
+  const [priorityOverrides, setPriorityOverrides] = useState({});
+
   // Selected file indices (Set of numbers)
   const [selectedIndices, setSelectedIndices] = useState(() => {
     const initial = new Set();
@@ -366,10 +368,10 @@ export default function TorrentAddModal({
   const handleStart = () => {
     if (isMetadataLoading || selectedCount === 0 || isInsufficientSpace) return;
 
-    // Build priorities dictionary: 4 = normal, 0 = skip
+    // Keep selected files at their explicit priority and skip unselected files.
     const priorities = {};
     files.forEach((f) => {
-      priorities[f.index] = selectedIndices.has(f.index) ? 4 : 0;
+      priorities[f.index] = selectedIndices.has(f.index) ? (priorityOverrides[f.index] ?? (f.priority || 4)) : 0;
     });
 
     onConfirm({
@@ -504,6 +506,21 @@ export default function TorrentAddModal({
                 </div>
 
                 <div className="torrent-tree-meta">
+                  {isChecked && (
+                    <select className="torrent-file-priority" aria-label={`Priority for ${file.name}`}
+                      value={priorityOverrides[file.index] ?? (file.priority || 4)}
+                      onClick={event => event.stopPropagation()}
+                      onChange={event => {
+                        const priority = Number(event.target.value);
+                        setPriorityOverrides(current => ({ ...current, [file.index]: priority }));
+                      }}>
+                      {[1, 2, 3, 4, 5, 6, 7].map(weight => (
+                        <option key={weight} value={weight}>
+                          {weight === 4 ? "Normal (4)" : weight === 1 ? "Lowest (1)" : weight === 7 ? "Highest (7)" : weight}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <span className="torrent-size-badge mono">
                     {formatBytes(file.size)}
                   </span>
