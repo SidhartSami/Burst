@@ -37,14 +37,14 @@
 }
 
 .dark {
-  --bg: #0c1624;
-  --sidebar: #101e30;
-  --surface: #16263b;
-  --surface-2: #1b3049;
-  --surface-hover: #223956;
-  --border: #31465d;
-  --text: #f1f6fb;
-  --text-muted: #aabed4;
+  --bg: #080808;
+  --sidebar: #101010;
+  --surface: #151515;
+  --surface-2: #202020;
+  --surface-hover: #282828;
+  --border: #343434;
+  --text: #f3f3f3;
+  --text-muted: #b6b6b6;
 
   --accent: #ff9259;
   --accent-hover: #ffad79;
@@ -3400,11 +3400,11 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
 /* The queue shares the site palette while keeping controls close together. */
 .content-area {min-width:0}
 .queue-heading {display:flex;align-items:center;justify-content:space-between;isolation:isolate;position:relative;overflow:hidden;flex:none;padding:20px 32px 26px;background:linear-gradient(110deg,#e2eef9 16%,#ffe9d8 65%,#ffd4ae)}
-.dark .queue-heading {background:linear-gradient(110deg,#15283f,#333c58 55%,#874735)}
+.dark .queue-heading {background:linear-gradient(110deg,#111 30%,#211b18 70%,#433228)}
 .queue-heading h1 {font-size:clamp(23px,2.4vw,32px);letter-spacing:-.045em;line-height:1.2;font-weight:700;margin:0 0 3px}
 .queue-heading span {font-size:13px;color:var(--text-muted)}
 .horizon {height:100%;width:auto;max-width:75%;position:absolute;right:0;bottom:0;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 38%);color:#415970}
-.dark .horizon {opacity:.74;color:#fff}
+.dark .horizon {opacity:.58;color:#fff;filter:saturate(.35)}
 .transfer-rate {display:flex;align-items:center;gap:9px;padding:9px 15px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 3px 15px #16273810;color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
 .transfer-rate svg {color:var(--accent)}
 .top-controls {padding:17px 26px 18px;gap:13px}
@@ -3423,7 +3423,7 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
 .top-controls .path-input-container:hover,.top-controls .path-input-container:focus-within {border-color:var(--border);padding-left:10px}
 .top-controls .browse-btn-icon {border-radius:10px;background:var(--surface-2)}
 .content-body .dl-card {border-radius:16px;box-shadow:0 3px 14px #14233706}
-.nav-list .nav-item.active {box-shadow:inset 3px 0 var(--accent),0 3px 14px #1423370a}
+.nav-list .nav-item.active {box-shadow:inset 0 0 0 1px var(--border);color:var(--text);background:var(--surface-hover);font-weight:650}
 .nav-list .nav-item {font-weight:500;gap:12px}
 .main-layout.collapsed .nav-item {gap:0}
 .drop-mark {background:var(--surface);color:var(--accent);border:1px solid var(--border);box-shadow:0 9px 20px #1f3e5d0c,0 0 0 7px var(--accent-dim);border-radius:20px;padding:15px;margin-bottom:24px}
@@ -3462,3 +3462,17 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
   font-size: 12px;
   padding: 3px 5px;
 }
+
+.schedule-heading{padding:0 0 16px}
+.schedule-heading h1{font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.035em}
+.schedule-heading p{color:var(--text-muted);font-size:13px;margin-top:5px}
+.schedule-page{overflow:auto;padding:clamp(16px,3vw,28px);height:auto;flex:1;gap:12px}
+.schedule-page .schedule-section{padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.schedule-page .schedule-section:has(+ .schedule-list){padding:7px 0 0!important;background:none;border:0}
+.schedule-page .schedule-section-label{font-size:14px;letter-spacing:normal;text-transform:none;color:var(--text);display:flex;align-items:center;gap:8px}
+.schedule-section-label span{background:var(--surface-hover);color:var(--text-muted);border-radius:12px;padding:1px 7px;font-size:11px}
+.schedule-page .schedule-list{overflow:visible;padding:0 0 12px;flex:none}
+.schedule-page .schedule-row{border-radius:12px}
+.update-bar{padding:10px 18px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-bottom:1px solid var(--border);flex:none}
+.update-bar strong{color:var(--text)}
+.update-bar button:last-of-type{margin-left:auto}

@@ -1,41 +1,40 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, X } from "lucide-react";
 
-const lastCheck = "burst.lastUpdateCheck";
 const day = 86400000;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export default function Updates({ api, settings }) {
+export default function Updates({ api }) {
   const [offer, setOffer] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(false);
 
-  async function check(manual) {
-    setBusy(true);
-    if (manual) setMessage("Checking GitHub…");
-    try {
-      const result = await fetch(api + "/updates", {cache: "no-store"});
-      if (!result.ok) throw Error();
-      const release = await result.json();
-      localStorage.setItem(lastCheck, String(Date.now()));
-      setOffer(release.available ? release : null);
-      setHidden(false);
-      setMessage(release.available || !manual ? "" : "No newer stable release found.");
-    } catch {
-      if (manual) setMessage("Couldn’t check GitHub. Try again later.");
-    } finally {
-      setBusy(false);
-    }
-  }
   useEffect(() => {
-    const auto = () => {
-      const age = Date.now() - Number(localStorage.getItem(lastCheck) || 0);
-      if (age >= day || age < 0) check(false);
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const response = await fetch(api + "/updates", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const release = await response.json();
+        if (!controller.signal.aborted) {
+          setOffer(release.available ? release : null);
+          setHidden(false);
+        }
+      } catch {
+        // An offline check can retry on the next launch or daily interval.
+      }
+    }
+    const first = setTimeout(check, 3500);
+    const interval = setInterval(check, day);
+    return () => {
+      controller.abort();
+      clearTimeout(first);
+      clearInterval(interval);
     };
-    const first = setTimeout(auto, 3500);
-    const interval = setInterval(auto, day);
-    return () => {clearTimeout(first); clearInterval(interval);};
   }, [api]);
 
   async function update() {
@@ -63,15 +62,13 @@ export default function Updates({ api, settings }) {
       setBusy(false);
     }
   }
-  if (!settings && (!offer || hidden)) return null;
+  if (!offer || hidden) return null;
   return <aside className="update-bar" aria-label="Software updates">
-    {offer && !hidden ? <>
-      <strong>Burst {offer.version} is available</strong>
-      {!offer.manual && <span>{offer.files} changed {offer.files === 1 ? "file" : "files"} · {(offer.bytes/1048576).toFixed(2)} MB</span>}
-      {offer.manual ? <a className="btn-primary-small" href="https://github.com/SidhartSami/Burst/releases/latest" target="_blank" rel="noreferrer">View release</a> :
+    <strong>Update available · Burst {offer.version}</strong>
+    {!offer.manual && <span>{offer.files} changed {offer.files === 1 ? "file" : "files"} · {(offer.bytes/1048576).toFixed(2)} MB</span>}
+    {offer.manual ? <a className="btn-primary-small" href="https://github.com/SidhartSami/Burst/releases/latest" target="_blank" rel="noreferrer">View release</a> :
         <button disabled={busy} className="btn-primary-small" onClick={update}><ArrowDownToLine size={14}/>Update and restart</button>}
-      <button disabled={busy} onClick={()=>{setHidden(true);setMessage("");}}>Later <X size={14}/></button>
-    </> : <button className="btn-secondary" disabled={busy} onClick={()=>check(true)}>Check for updates</button>}
+    <button disabled={busy} onClick={()=>{setHidden(true);setMessage("");}}>Later <X size={14}/></button>
     {message && <span role="status">{message}</span>}
   </aside>;
 }

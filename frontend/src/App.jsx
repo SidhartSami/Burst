@@ -2008,7 +2008,7 @@ export default function App() {
         </div>}
       </div>
 
-      <Updates api={API_BASE} settings={activeTab === "settings"} />
+      <Updates api={API_BASE} />
       <div className={`main-layout ${isSidebarCollapsed ? 'collapsed' : ''}`}>
         <aside className="sidebar">
           <div className="nav-list" style={{ marginTop: '12px' }}>
@@ -2700,6 +2700,10 @@ export default function App() {
 
           {activeTab === 'schedule' && (
             <div className="schedule-page">
+              <header className="schedule-heading">
+                <h1>Schedule</h1>
+                <p>Choose when a download should start.</p>
+              </header>
 
               {/* Missed schedules banner */}
               {missedSchedules.length > 0 && (
@@ -2721,7 +2725,7 @@ export default function App() {
 
               {/* Add Scheduled Download */}
               <div className="schedule-section">
-                <div className="schedule-section-label">Add Scheduled Download</div>
+                <h2 className="schedule-section-label">New scheduled download</h2>
                 <div className="schedule-form">
                   <input
                     id="schedule-url-input"
@@ -2789,11 +2793,9 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="schedule-divider" />
-
               {/* Upcoming list */}
               <div className="schedule-section" style={{ paddingBottom: '6px' }}>
-                <div className="schedule-section-label">Upcoming</div>
+                <h2 className="schedule-section-label">Upcoming <span>{schedules.length}</span></h2>
               </div>
               <div className="schedule-list">
                 {schedules.length === 0 ? (

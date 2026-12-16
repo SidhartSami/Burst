@@ -68,7 +68,7 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 ## Remaining parity work
 
 - Compare adaptive HTTP scheduling, tail racing, network failover and legacy partial download recovery against the original engine.
-- Verify torrent resume and DHT across sessions. Priorities 1–7 order eligible piece requests and priority 0 skips the file. Selected source IPs rotate across outgoing TCP peer connections. DHT and tracker traffic uses the default route. Physical multi-adapter throughput and upgrades from Python partial torrents still need release validation.
+- Verify torrent resume and DHT across sessions. Priorities 1–7 order eligible piece requests and priority 0 skips the file. Selected source IPs rotate across outgoing TCP peer connections. DHT and tracker traffic uses the default route. Physical multi-adapter throughput still needs release validation. A Windows loopback test imported a Python queue, reused a verified piece written by libtorrent and completed the rest of the torrent.
 - Verify platform startup, tray behavior, magnet protocol registration, installer upgrades, and installed Chrome and Firefox integrations. Browser messaging tests use a local fixture.
 - Compare matched real-network downloads and concurrent desktop responsiveness. Keep the original Python code and regression tests available until parity has been established.
 
@@ -79,9 +79,15 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 - Explain speed limits in the progress view. Distinguish a server that refuses ranges from a slow adapter or shared upstream connection.
 - Offer a private diagnostic export with URLs, tokens and local paths removed so users can report failed transfers safely.
 
+## Resuming Python torrents
+
+On first launch with a Python queue present, Rust adds eligible active torrents to the queue in a paused state. Close the Python app before resuming them. Rust checks the files on disk and downloads missing or invalid pieces. Keep the original torrent file and destination. The Python queue file remains available for recovery. HTTP partial files and libtorrent-only spill files are outside this import.
+
+Run `node tests/native_desktop.mjs` with `BURST_LEGACY_PYTHON` set to a Python interpreter that has libtorrent installed to verify the upgrade.
+
 ## Updates in the Rust preview
 
-Open **Settings → Check for updates**. Burst also checks the official GitHub latest-release endpoint when the UI opens and 24 hours have passed since its last successful check. GitHub receives the network request, including your IP address. The check sends no download URLs, filenames or profile data. The extension does not run the check.
+Burst checks the official GitHub latest-release endpoint shortly after the UI opens and every 24 hours while it remains open. The update banner appears when a compatible release is available. GitHub receives the network request, including your IP address. The check sends no download URLs, filenames or profile data. The extension does not run the check.
 
 Choose **Later** to dismiss a prompt. **Update and restart** requires an idle queue and a writable, packaged Windows x64 installation. The app checks the release again, compares local SHA-256 digests and stages only changed or missing files. If verification fails, nothing is replaced. A failed file swap triggers rollback. Settings, downloads and history live outside the replacement list. A power loss during replacement may still require repair. Keep the full installer available.
 
