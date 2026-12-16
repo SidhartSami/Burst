@@ -19,7 +19,11 @@ async fn session(app: &App) -> Result<&Arc<Session>, Error> {
         .get_or_try_init(|| Session::new_with_opts(app.root.clone(), opts))
         .await?)
 }
-async fn metadata(app: &App, url: &str) -> Result<ListOnlyResponse, Error> {
+async fn metadata(
+    app: &App,
+    url: &str,
+    peer_bind_ips: Vec<std::net::IpAddr>,
+) -> Result<ListOnlyResponse, Error> {
     let input = if url.starts_with("data:") {
         AddTorrent::from_bytes(
             STANDARD.decode(url.split_once(',').ok_or("Invalid torrent data")?.1)?,
@@ -42,6 +46,7 @@ async fn metadata(app: &App, url: &str) -> Result<ListOnlyResponse, Error> {
     };
     let opts = AddTorrentOptions {
         list_only: true,
+        peer_bind_ips,
         ..Default::default()
     };
     match timeout(
@@ -80,7 +85,7 @@ fn details(meta: &ListOnlyResponse) -> Result<Value, Error> {
     Ok(json!({"name":name,"total_size":size,"files":files,"info_hash":meta.info_hash.as_string()}))
 }
 pub async fn inspect(app: &App, url: &str) -> Result<Value, Error> {
-    let mut info = details(&metadata(app, url).await?)?;
+    let mut info = details(&metadata(app, url, Vec::new()).await?)?;
     info["normalized_path"] = json!(url);
     Ok(info)
 }
@@ -158,11 +163,32 @@ fn selection(v: &Value) -> HashSet<usize> {
         .filter_map(|(i, f)| (f["wanted"] == true).then_some(i))
         .collect()
 }
+fn source_addresses(job: &Value) -> Result<Vec<std::net::IpAddr>, Error> {
+    let mut unique = HashSet::new();
+    let mut ips = Vec::new();
+    for item in job["interface_ips"].as_array().into_iter().flatten() {
+        let ip = item.as_str().ok_or("Expected source IP address")?.parse()?;
+        if unique.insert(ip) {
+            ips.push(ip);
+        }
+    }
+    Ok(ips)
+}
+
+fn file_weights(job: &Value) -> Vec<u8> {
+    job["files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|f| f["priority"].as_u64().unwrap_or(4) as u8)
+        .collect()
+}
+
 pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
     let input = job.lock().unwrap().clone();
     let url = input["url"].as_str().unwrap();
     let meta = tokio::select! {
-    m=metadata(app,url)=>m?,
+    m=metadata(app,url, source_addresses(&input)?)=>m?,
     _=async{while job.lock().unwrap()["status"]!="cancelled"{sleep(Duration::from_millis(200)).await}}=>return Ok(())
     };
     let mut info = details(&meta)?;
@@ -185,7 +211,7 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
             v["status"] = json!("waiting_for_selection")
         }
     }
-    let (output, mut selected) = loop {
+    let (output, mut selected, mut weights, mut bound_ips) = loop {
         {
             let v = job.lock().unwrap();
             if v["status"] == "cancelled" {
@@ -198,6 +224,8 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
                 break (
                     v["output_path"].as_str().unwrap().to_string(),
                     selection(&v),
+                    file_weights(&v),
+                    source_addresses(&v)?,
                 );
             }
         }
@@ -207,6 +235,8 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
     let opts = AddTorrentOptions {
         output_folder: Some(output),
         only_files: Some(selected.iter().copied().collect()),
+        peer_bind_ips: bound_ips.clone(),
+        file_weights: Some(weights.clone()),
         initial_peers: Some(meta.seen_peers),
         overwrite: true,
         ..Default::default()
@@ -219,19 +249,36 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
         _ => return Err("Torrent already active".into()),
     };
     let mut paused = false;
+    let mut received = handle.peer_received_bytes();
+    let mut last_sample = std::time::Instant::now();
     let result: Result<(), Error> = async {
+        handle.wait_until_initialized().await?;
         loop {
-            let (status, files) = {
+            let (status, files, next_weights, next_ips) = {
                 let v = job.lock().unwrap();
-                (v["status"].clone(), selection(&v))
+                (
+                    v["status"].clone(),
+                    selection(&v),
+                    file_weights(&v),
+                    source_addresses(&v)?,
+                )
             };
             if status == "cancelled" {
                 break;
             }
             let pause = status == "paused" || files.is_empty();
-            if pause && !paused {
+            let rebind = bound_ips != next_ips;
+            if (pause || rebind) && !paused {
                 session.pause(&handle).await?;
                 paused = true
+            }
+            if rebind {
+                bound_ips = next_ips;
+                handle.set_peer_bind_ips(bound_ips.clone());
+            }
+            if weights != next_weights {
+                weights = next_weights;
+                handle.set_file_weights(weights.clone());
             }
             if !files.is_empty() && files != selected {
                 session.update_only_files(&handle, &files).await?;
@@ -242,6 +289,22 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
                 paused = false
             }
             let stats = handle.stats();
+            let now_received = handle.peer_received_bytes();
+            let elapsed = last_sample.elapsed().as_secs_f64().max(0.001);
+            let speeds = now_received
+                .iter()
+                .map(|(ip, bytes)| {
+                    let previous = received.get(ip).copied().unwrap_or(0);
+                    let rate = if pause {
+                        0.0
+                    } else {
+                        bytes.saturating_sub(previous) as f64 / elapsed
+                    };
+                    (ip.to_string(), json!(rate))
+                })
+                .collect::<serde_json::Map<_, _>>();
+            received = now_received;
+            last_sample = std::time::Instant::now();
             if let Some(err) = stats.error {
                 return Err(err.into());
             }
@@ -269,6 +332,7 @@ pub async fn run(app: &App, job: &Job) -> Result<(), Error> {
                 }
                 let total = v["selected_size"].as_u64().unwrap_or(0);
                 update_progress(&mut v, done.min(total), total);
+                v["speeds"] = json!(speeds);
                 v["peers"] = json!(stats.live.map(|s| s.snapshot.peer_stats.live).unwrap_or(0));
                 if stats.finished && !pause && total > 0 && done >= total {
                     break;

@@ -28,6 +28,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs
+Source: "vendor\librqbit\LICENSE"; DestDir: "{app}"; DestName: "librqbit-LICENSE.txt"; Flags: ignoreversion
 Source: "complete.wav"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.ico"; DestDir: "{app}"; Flags: ignoreversion

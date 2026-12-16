@@ -37,6 +37,7 @@ jobs:
           cp target/release/burst-desktop "$app/MacOS/Burst"
           cp target/release/native_host complete.wav "$app/MacOS/"
           cp -R frontend/dist "$app/MacOS/frontend/dist"
+          cp vendor/librqbit/LICENSE "$app/Resources/librqbit-LICENSE.txt"
           cp assets/logo.png "$app/Resources/"
           cat > "$app/Info.plist" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>

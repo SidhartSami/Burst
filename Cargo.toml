@@ -43,3 +43,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_Graphics
 strip = "symbols"
 lto = "thin"
 codegen-units = 1
+
+[patch.crates-io]
+librqbit = { path = "vendor/librqbit" }

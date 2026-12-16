@@ -37,6 +37,7 @@ jobs:
           cp target/release/native_host AppDir/usr/bin/native_host
           mkdir -p AppDir/usr/bin/frontend
           cp -R frontend/dist AppDir/usr/bin/frontend/dist
+          cp vendor/librqbit/LICENSE AppDir/usr/bin/librqbit-LICENSE.txt
           cp complete.wav assets/logo.png AppDir/usr/bin/
           chmod +x AppDir/usr/bin/Burst-Linux
 

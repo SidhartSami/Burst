@@ -68,7 +68,7 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 ## Remaining parity work
 
 - Compare adaptive HTTP scheduling, tail racing, network failover and legacy partial download recovery against the original engine.
-- Verify torrent resume and DHT across sessions. The current Rust library supports file inclusion and exclusion. Weighted priorities and torrent sessions bound to multiple adapters remain open.
+- Verify torrent resume and DHT across sessions. Priorities 1–7 order eligible piece requests and priority 0 skips the file. Selected source IPs rotate across outgoing TCP peer connections. DHT and tracker traffic uses the default route. Physical multi-adapter throughput and upgrades from Python partial torrents still need release validation.
 - Verify platform startup, tray behavior, magnet protocol registration, installer upgrades, and installed Chrome and Firefox integrations. Browser messaging tests use a local fixture.
 - Compare matched real-network downloads and concurrent desktop responsiveness. Keep the original Python code and regression tests available until parity has been established.
 
