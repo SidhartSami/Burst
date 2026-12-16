@@ -1,12 +1,14 @@
 name: Native engine checks
 on:
   push:
-    branches: [rust]
+    branches: [rust, main]
   pull_request:
     paths:
       - "src/**"
       - "Cargo.*"
       - "tests/native*"
+      - "tests/torrent_peers.mjs"
+      - "vendor/librqbit/**"
       - "tests/version.test.cjs"
       - "frontend/**"
       - "installer.iss"

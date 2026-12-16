@@ -8,13 +8,16 @@ import {once} from 'node:events';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import { torrentPeers } from './torrent_peers.mjs';
 
 const binary=resolve(process.argv[2]||'target/release/burst-desktop'+(process.platform==='win32'?'.exe':''));
 const root=await mkdtemp(join(tmpdir(),'burst-test-'));
 const bytes=Buffer.alloc(5*1024*1024+375);
 for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
 const sha=(data)=>createHash('sha256').update(data).digest('hex');
+let torrentAnnounce;
 const fixture=createServer((req,res)=>{
+ if(req.url.startsWith("/tracker?") && torrentAnnounce) return res.end(torrentAnnounce);
  if(req.url==='/index'){
   res.writeHead(200,{'Content-Type':'text/html'});
   return res.end('<title>Local</title><a href="/file.zip">test</a>');
@@ -122,6 +125,29 @@ try{
  assert.equal((await api(tp+'/files/priorities',{priorities:{0:4}})).selected_size,4);
  await api('/download/'+tid+'/cancel',{});
  console.log('Verified scheduled single-stream transfer, file deletion, cancellation and torrent selection');
+ const peers=await torrentPeers(origin+'/tracker', data=>{torrentAnnounce=data});
+ try {
+  const peerFile=join(root,'priority.torrent');
+  const target=join(root,'priority-download');
+  await writeFile(peerFile,peers.torrent);
+  const {job_id}=await api('/torrent/start',{
+   magnet_uri:peerFile,output_path:target,interface_ips:peers.clients,
+   file_priorities:{0:1,1:7,2:0},
+  });
+  await until(async()=>{
+   const state=await api('/download/'+job_id);
+   assert.notEqual(state.status,'failed',state.error);
+   return state.status==='completed';
+  });
+  assert.equal(sha(await readFile(join(target,'z.bin'))),sha(peers.expected));
+  assert.ok(peers.requests[0].piece>=1 && peers.requests[0].piece<=16);
+  assert.ok(peers.requests.some(request=>request.piece===0));
+  assert.ok(peers.requests.every(request=>request.piece!==17));
+  assert.deepEqual(new Set(peers.requests.map(request=>request.source)),new Set(peers.clients));
+  console.log('Verified torrent priority, skipped files, peer source sockets and file integrity');
+ } finally {
+  peers.close();
+ }
  await stop();
 }finally{
  if(proc?.exitCode===null){proc.kill();await once(proc,'exit').catch(()=>{})}
