@@ -3452,3 +3452,13 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
  .content-body {padding:16px}
 }
 @media(max-width:660px){.sidebar {width:136px}.transfer-rate {padding:6px 9px}.queue-heading {padding-inline:12px}.input-group {gap:6px}.input-group .btn-primary {padding:0 12px}}
+
+.torrent-file-priority {
+  min-width: 82px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  padding: 3px 5px;
+}
