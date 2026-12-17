@@ -8,7 +8,7 @@ import {
   YAxis
 } from "recharts";
 
-const COLORS = ["#3b82f6", "#22c55e", "#eab308", "#f97316", "#a855f7", "#06b6d4"];
+const COLORS = ["#3b82f6", "#22c55e", "#eab308", "var(--accent)", "#a855f7", "#06b6d4"];
 
 export default function SpeedGraph({ points, interfaceIps }) {
   if (!points?.length) return null;

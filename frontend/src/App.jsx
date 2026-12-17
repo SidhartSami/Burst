@@ -2044,14 +2044,14 @@ export default function App() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
                               <button
                                 onClick={() => setBatchResults(prev => prev.map(f => ({ ...f, checked: true })))}
-                                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '13px', cursor: 'pointer', padding: 0 }}
+                                style={{ background: 'transparent', border: 'none', color: 'var(--accent-label)', fontSize: '13px', cursor: 'pointer', padding: 0 }}
                               >
                                 All
                               </button>
                               <span>·</span>
                               <button
                                 onClick={() => setBatchResults(prev => prev.map(f => ({ ...f, checked: false })))}
-                                style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '13px', cursor: 'pointer', padding: 0 }}
+                                style={{ background: 'transparent', border: 'none', color: 'var(--accent-label)', fontSize: '13px', cursor: 'pointer', padding: 0 }}
                               >
                                 None
                               </button>
@@ -2164,7 +2164,7 @@ export default function App() {
                   </header>
                   <div className="top-controls">
                     <div className="adapter-strip" role="group" aria-label="Connections for new downloads">
-                      <span>Use for new downloads</span>
+                      <span>For new downloads</span>
                       {[...nextAdapters, ...inactiveAdapters].map(iface => {
                         const ip = iface.ip_address;
                         const name = shortName(iface.name, iface.interface_type);
@@ -2304,8 +2304,8 @@ export default function App() {
                     {activeJobs.length === 0 && (
                       <div className="empty-state slide-in" style={{ padding: '40px 20px' }}>
                         <div className="drop-mark" aria-hidden="true"><Download size={28} strokeWidth={1.7}/></div>
-                        <h3>Ready to download</h3>
-                        <p>Drop a torrent here or paste a link to start. You can also send files straight from your browser.</p>
+                        <h3>Drop a torrent here</h3>
+                        <p>Or send a download from your browser.</p>
                         <div className="queue-shortcuts">
                           <button onClick={()=>document.querySelector(".url-input")?.focus()}><Link2 size={15}/>Enter a link</button>
                           <button onClick={handlePickTorrentFile}><FileText size={15}/>Open torrent</button>

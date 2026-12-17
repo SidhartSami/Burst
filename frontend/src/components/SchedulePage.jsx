@@ -138,7 +138,7 @@ function Agenda({ entries, today, missed = false, onCancel, onReschedule, onDism
     <section className="agenda">
       <div className="agenda-heading">
         <h2>{missed ? "Missed" : "Upcoming"}</h2>
-        <span>{entries.length}</span>
+        {entries.length > 0 && <span>{entries.length}</span>}
         {missed && <button type="button" onClick={onDismiss}>Dismiss all</button>}
       </div>
       {!entries.length ? (
@@ -158,10 +158,9 @@ function Agenda({ entries, today, missed = false, onCancel, onReschedule, onDism
                   <strong title={name}>{name}</strong>
                   <time dateTime={entry.scheduled_time}>{dateLabel(start, today)} · {clockTime.format(start)}</time>
                 </div>
-                <span className="agenda-repeat">
-                  {entry.repeat !== "once" && <Repeat size={13} />}
-                  {repeatLabels[entry.repeat] || "Once"}
-                </span>
+                {entry.repeat && entry.repeat !== "once" && (
+                  <span className="agenda-repeat"><Repeat size={13} />{repeatLabels[entry.repeat]}</span>
+                )}
                 {missed ? (
                   <button type="button" onClick={() => onReschedule(entry)}>Reschedule</button>
                 ) : (

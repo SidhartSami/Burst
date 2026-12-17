@@ -51,6 +51,7 @@
 
   --accent-dim: color-mix(in srgb, var(--accent) 15%, transparent);
   --accent-label: var(--accent);
+  --focus-ring: var(--text);
   color-scheme: dark;
 
   --success: #4ade80;
@@ -390,7 +391,7 @@ input[type=number] {
 
 .url-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+  box-shadow: 0 0 0 3px var(--accent-dim);
   background: var(--bg);
 }
 
@@ -589,7 +590,7 @@ input[type=number] {
 
 .status-badge.downloading {
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-label);
 }
 
 .status-badge.paused {
@@ -621,7 +622,7 @@ input[type=number] {
 .dl-speed {
   font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-label);
   font-weight: 500;
   flex-shrink: 0;
   white-space: nowrap;
@@ -796,7 +797,7 @@ input[type=number] {
 .iface-pill.active {
   background: var(--accent-dim);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-label);
 }
 
 .iface-pill .dot {
@@ -986,7 +987,7 @@ input[type=number] {
 
 .conn-speed {
   font-family: 'JetBrains Mono', monospace;
-  color: var(--accent);
+  color: var(--accent-label);
 }
 
 .conn-actions {
@@ -1754,8 +1755,8 @@ input[type=number] {
 
 .torrent-tag.magnet {
   background: var(--accent-dim);
-  color: var(--accent);
-  border: 1px solid rgba(249, 115, 22, 0.25);
+  color: var(--accent-label);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .torrent-tag.torrent {
@@ -1970,7 +1971,7 @@ input[type=number] {
 .torrent-action-link {
   background: none;
   border: none;
-  color: var(--accent);
+  color: var(--accent-label);
   cursor: pointer;
   padding: 0;
   font-weight: 500;
@@ -2391,7 +2392,7 @@ input[type=number] {
   text-align: left;
 }
 
-/* Alpine desktop */
+/* Desktop navigation and controls */
 .titlebar {background:var(--sidebar);border-bottom:1px solid var(--border)}
 .titlebar-title {font-size:16px;letter-spacing:-.04em;font-weight:800;color:var(--text)}
 .sidebar {background:linear-gradient(165deg,var(--sidebar) 55%,var(--accent-dim) 155%)}
@@ -2399,6 +2400,7 @@ input[type=number] {
 .nav-item.active {background:var(--surface);color:var(--accent);box-shadow:0 2px 8px #1423370c,inset 0 0 0 1px var(--border);font-weight:700}
 .url-input,.torrent-file-pick-btn,.btn-secondary {border-radius:12px;background:var(--surface)}
 .url-input {min-width:0;padding-inline:16px;box-shadow:0 2px 5px #14233706}
+.url-input::placeholder {color:var(--text-muted)}
 .btn-primary,.btn-primary-small {border-radius:24px;color:var(--accent-text);transition:transform .18s,background .18s}
 .btn-primary:not(:disabled):hover {transform:translateY(-1px)}
 button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
@@ -2475,6 +2477,11 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outlin
  .content-body {padding:16px}
 }
 @media(max-width:660px){.sidebar {width:136px}.transfer-rate {padding:6px 9px}.queue-heading {padding-inline:12px}.input-group {gap:6px}.input-group .btn-primary {padding:0 12px}}
+@media (max-height: 560px) {
+  .drop-mark {display: none}
+  .drop-mark + h3 {font-size: 19px}
+  .queue-shortcuts {margin-top: 12px}
+}
 
 .torrent-file-priority {
   min-width: 82px;

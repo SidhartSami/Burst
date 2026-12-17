@@ -197,7 +197,7 @@
 
 .calendar-grid button {
   position: relative;
-  width: min(100%, 34px);
+  width: min(calc(100% - 3px), 34px);
   aspect-ratio: 1;
   border-radius: 50%;
   font-weight: 500;
@@ -388,6 +388,24 @@
 }
 
 .settings-grid h2 { margin-bottom: 12px; }
+.settings-group + .settings-group { border-top: 1px solid var(--border); }
+.settings-group summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 15px;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+.settings-group summary::-webkit-details-marker { display: none; }
+.settings-group summary span { color: var(--text-muted); font-size: 12px; }
+.settings-group summary svg { margin-left: auto; color: var(--text-muted); transition: transform .18s; }
+.settings-group summary:hover svg { color: var(--accent); }
+.settings-group[open] summary svg { transform: rotate(180deg); }
+.settings-group[open] summary { border-bottom: 1px solid var(--border); }
+.settings-group .setting-row { padding-left: 12px; }
 .preferences { padding: 0 var(--panel-padding); }
 .setting-row {
   display: flex;

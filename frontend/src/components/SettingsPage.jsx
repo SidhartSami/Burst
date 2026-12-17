@@ -159,30 +159,39 @@ export default function SettingsPage({ api, settings, setSettings, theme, setThe
           </div>
         </section>
 
-        {sections.map(section => (
-          <section key={section.title}>
-            <h2>{section.title}</h2>
-            <div className="preferences">
-              {section.fields.map(({ key, label, help, unit, scale = 1, step }) => {
-                const value = changes[key] ?? settings[key];
-                const display = value === "" ? "" : Math.round(value / scale * 100) / 100;
-                return (
-                  <SettingRow key={key} id={key} label={label} description={help}>
-                    <div className="desktop-control numeric-setting">
-                      <input id={key} type="number" required min={0} step={step}
-                        aria-describedby={key + "-unit " + key + "-help"} value={display}
-                        onChange={event => {
-                          const raw = event.target.value;
-                          edit(key, raw === "" ? "" : Number(raw) * scale);
-                        }} />
-                      <span id={key + "-unit"}>{unit}</span>
-                    </div>
-                  </SettingRow>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+        <section>
+          <h2>Advanced</h2>
+          <div className="preferences">
+            {sections.map(section => (
+              <details key={section.title} className="settings-group">
+                <summary>
+                  {section.title}
+                  {section.fields.some(({ key }) => key in changes) && <span>Unsaved</span>}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div>
+                  {section.fields.map(({ key, label, help, unit, scale = 1, step }) => {
+                    const value = changes[key] ?? settings[key];
+                    const display = value === "" ? "" : Math.round(value / scale * 100) / 100;
+                    return (
+                      <SettingRow key={key} id={key} label={label} description={help}>
+                        <div className="desktop-control numeric-setting">
+                          <input id={key} type="number" required min={0} step={step}
+                            aria-describedby={key + "-unit " + key + "-help"} value={display}
+                            onChange={event => {
+                              const raw = event.target.value;
+                              edit(key, raw === "" ? "" : Number(raw) * scale);
+                            }} />
+                          <span id={key + "-unit"}>{unit}</span>
+                        </div>
+                      </SettingRow>
+                    );
+                  })}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
       </fieldset>
       <footer>Burst {__BURST_VERSION__} · Rust</footer>
     </form>
