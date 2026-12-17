@@ -121,7 +121,7 @@ function shortName(name, type) {
   return name || "Adapter";
 }
 
-export const INTERFACE_PALETTE = ["#ed7134","#318cce","#269d88","#986ed7","#d79b31","#cb6099","#6380d6","#739c38"];
+export const INTERFACE_PALETTE = ["var(--accent)","#318cce","#269d88","#986ed7","#d79b31","#cb6099","#6380d6","#739c38"];
 
 export function getInterfaceColor(ipOrName, availableInterfaces = []) {
   if (!ipOrName) return "var(--accent)";
@@ -1825,6 +1825,7 @@ export default function App() {
 
   const activeConnectionCount = interfaces.length;
   const nextAdapters = interfaces.filter(i => !selectedIps.length || selectedIps.includes(i.ip_address));
+  const inactiveAdapters = interfaces.filter(iface => !nextAdapters.includes(iface));
   const liveRate = activeJobs.reduce((rate, id) => {
     const item = jobStatuses[id];
     return rate + (item?.status === 'downloading' ? Number(item.speed_combined || 0) / 1048576 : 0);
@@ -2278,15 +2279,14 @@ export default function App() {
                   <div className="top-controls">
                     <div className="adapter-strip" role="group" aria-label="Connections for new downloads">
                       <span>Use for new downloads</span>
-                      {interfaces.map(iface => {
+                      {[...nextAdapters, ...inactiveAdapters].map(iface => {
                         const ip = iface.ip_address;
                         const name = shortName(iface.name, iface.interface_type);
                         const Icon = /wi-?fi|wlan/i.test(name) ? Wifi : name === "Phone" ? Smartphone : EthernetPort;
-                        const selected = nextAdapters.some(item => item.ip_address === ip);
+                        const selected = nextAdapters.includes(iface);
                         return <button key={ip} className="adapter-chip" aria-pressed={selected}
-                          title={iface.name + " · " + ip} onClick={()=>toggleAdapter(ip)}
-                          style={{"--lane":getInterfaceColor(ip,renderedInterfaces)}}>
-                          <Icon size={15}/><span>{name}</span><i/>
+                          title={iface.name + " · " + ip} onClick={()=>toggleAdapter(ip)}>
+                          <Icon size={15} aria-hidden="true"/><span>{name}</span>
                         </button>;
                       })}
                       <button className="network-link" onClick={()=>setActiveTab("connections")}>

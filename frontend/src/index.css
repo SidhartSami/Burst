@@ -15,11 +15,14 @@
   --text: #142337;
   --text-muted: #465669;
 
-  --accent: #bb420b;
-  /* Brand Orange */
-  --accent-hover: #983307;
-  --accent-dim: rgba(249, 115, 22, 0.1);
-  --accent-text: #ffffff;
+  --accent: #fc6e00;
+  --accent-hover: color-mix(in srgb, var(--accent), white 12%);
+  --accent-dim: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-text: #191108;
+  --accent-label: var(--text);
+  --focus-ring: var(--text);
+  --chip-off: #292929;
+  --chip-off-label: #ebebeb;
 
   --success: #16a34a;
   --success-dim: rgba(22, 163, 74, 0.1);
@@ -28,7 +31,7 @@
   --danger: #dc2626;
   --danger-dim: rgba(220, 38, 38, 0.1);
 
-  --ethernet-color: #f97316;
+  --ethernet-color: var(--accent);
   --wifi-color: #2683bd;
   --extra-color: #9470d4;
 
@@ -46,10 +49,9 @@
   --text: #f3f3f3;
   --text-muted: #b6b6b6;
 
-  --accent: #ff9259;
-  --accent-hover: #ffad79;
-  --accent-dim: rgba(249, 115, 22, 0.2);
-  --accent-text: #142337;
+  --accent-dim: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-label: var(--accent);
+  color-scheme: dark;
 
   --success: #4ade80;
   --success-dim: rgba(74, 222, 128, 0.15);
@@ -58,7 +60,6 @@
   --danger: #f87171;
   --danger-dim: rgba(248, 113, 113, 0.15);
 
-  --ethernet-color: #f97316;
   --wifi-color: #69c2ff;
   --extra-color: #b7a1ff;
 
@@ -70,7 +71,7 @@ body {
   margin: 0;
   height: 100vh;
   color: var(--text);
-  font-family: "DM Sans", sans-serif;
+  font-family: "DM Sans", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   background: var(--bg);
   overflow: hidden;
 }
@@ -1227,7 +1228,7 @@ input[type=number] {
   width: 100%;
   height: 52px;
   background: var(--accent);
-  color: white;
+  color: var(--accent-text);
   border: none;
   border-radius: 10px;
   font-size: 16px;
@@ -3386,7 +3387,7 @@ gap: 6px;
 .url-input {min-width:0;padding-inline:16px;box-shadow:0 2px 5px #14233706}
 .btn-primary,.btn-primary-small {border-radius:24px;color:var(--accent-text);transition:transform .18s,background .18s}
 .btn-primary:not(:disabled):hover {transform:translateY(-1px)}
-button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px}
 @media (prefers-reduced-motion:reduce) {
  *,*::before,*::after {transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
@@ -3413,12 +3414,20 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
 .adapter-strip>span {font-weight:500;margin-right:4px}
 .adapter-chip,.queue-shortcuts button {border-radius:22px;font-weight:600;color:var(--text-muted);padding:6px 11px;border:1px solid var(--border);background:var(--surface)}
 .adapter-chip span {overflow:hidden;text-overflow:ellipsis;max-width:145px;white-space:nowrap}
-.adapter-chip[aria-pressed=true] {background:color-mix(in srgb,var(--lane) 11%,var(--surface));border-color:color-mix(in srgb,var(--lane) 45%,var(--surface));color:var(--text)}
-.adapter-chip i {display:block;width:22px;height:13px;border-radius:12px;background:var(--text-muted);padding:2px}
-.adapter-chip i:after {content:"";display:block;width:9px;height:9px;background:white;border-radius:50%}
-.adapter-chip[aria-pressed=true] i {background:var(--lane)}
-.adapter-chip[aria-pressed=true] i:after {transform:translateX(9px)}
-.network-link {margin-left:auto;color:var(--accent);font-weight:600;padding:5px}
+.adapter-chip {
+  color: var(--chip-off-label);
+  background: var(--chip-off);
+  border-color: transparent;
+  padding-inline: 13px;
+}
+.adapter-chip[aria-pressed=true] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+.adapter-chip[aria-pressed=true]:hover {background:var(--accent-hover)}
+.adapter-chip[aria-pressed=true] svg {stroke-width:2.4}
+.network-link {margin-left:auto;color:var(--accent-label);font-weight:600;padding:5px}
+.network-link svg {color:var(--accent)}
 .top-controls .path-input-container {min-width:0;border-color:transparent;background:transparent;padding-left:2px}
 .top-controls .path-input-container:hover,.top-controls .path-input-container:focus-within {border-color:var(--border);padding-left:10px}
 .top-controls .browse-btn-icon {border-radius:10px;background:var(--surface-2)}
@@ -3438,7 +3447,7 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--accent);outline-of
  @keyframes glide {to{transform:translate(34px,-9px)}}
  .drop-mark svg {animation:dropIn .85s ease-out both}
  @keyframes dropIn {0%{opacity:0;transform:translateY(-7px)}65%{transform:translateY(3px)}}
- .adapter-chip i:after,.adapter-chip,.queue-shortcuts button,.btn-primary svg,.nav-item svg {transition:transform .2s ease,background-color .2s,border-color .2s}
+ .adapter-chip,.queue-shortcuts button,.btn-primary svg,.nav-item svg {transition:transform .2s ease,background-color .2s,border-color .2s}
  .queue-shortcuts button:hover,.adapter-chip:hover {transform:translateY(-2px)}
  .adapter-chip:active,.queue-shortcuts button:active {transform:scale(.96)}
  .btn-primary:hover svg {transform:translateY(2px)}
