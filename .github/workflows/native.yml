@@ -58,3 +58,13 @@ jobs:
       - run: node --check extension-chrome/background.js
       - run: node --check extension-firefox/background.js
       - run: node --test tests/extension_setup.test.cjs
+      - name: Save tested Windows binaries and update files
+        if: runner.os == 'Windows' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: burst-windows-x64
+          if-no-files-found: error
+          path: |
+            target/release/burst-desktop.exe
+            target/release/native_host.exe
+            target/update-assets/
