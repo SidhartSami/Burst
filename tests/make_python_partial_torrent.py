@@ -29,6 +29,12 @@ def main():
     params.trackers = []
     handle = session.add_torrent(params)
     handle.resume()
+    # Initial storage checks can discard an early add_piece request.
+    deadline = time.monotonic() + 15
+    while handle.status().state != lt.torrent_status.downloading:
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"libtorrent did not finish checking storage: {handle.status().state}")
+        time.sleep(.05)
     handle.add_piece(1, bytes([2]) * 16384, 0)
     deadline = time.monotonic() + 10
     while not handle.have_piece(1):
