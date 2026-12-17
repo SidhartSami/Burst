@@ -1080,18 +1080,7 @@ export default function App() {
   };
 
   const handleWindowAction = (action) => {
-    if (window.pywebview && window.pywebview.api) {
-      if (action === 'close') window.pywebview.api.close();
-      else if (action === 'minimize') window.pywebview.api.minimize();
-      else if (action === 'maximize') window.pywebview.api.maximize();
-    } else {
-      // Fallback for browser testing
-      if (action === 'close') {
-        if (window.confirm("Quit Burst?")) window.close();
-      } else {
-        setToast(`${action.charAt(0).toUpperCase() + action.slice(1)} is handled by the OS.`);
-      }
-    }
+    window.ipc?.postMessage(action);
   };
 
   const mergeInterfacesForUi = (incoming) => {
@@ -1182,11 +1171,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const link = new URLSearchParams(window.location.hash.slice(1)).get("magnet");
-    if (!link?.startsWith("magnet:?")) return;
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    handleUrlChange(link);
-    handleOpenTorrentModal(link);
+    const openMagnet = () => {
+      const link = new URLSearchParams(window.location.hash.slice(1)).get("magnet");
+      if (!link?.startsWith("magnet:?")) return;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      handleUrlChange(link);
+      handleOpenTorrentModal(link);
+    };
+    openMagnet();
+    window.addEventListener("hashchange", openMagnet);
+    return () => window.removeEventListener("hashchange", openMagnet);
   }, []);
 
   const handleOpenTorrentModal = async (source, customName = null) => {
@@ -2001,10 +1995,13 @@ export default function App() {
             Burst
           </div>
         </div>
-        <div className="titlebar-drag-region" />
-        {window.pywebview && <div className="window-controls">
-          <button className="window-btn" onClick={() => handleWindowAction('minimize')}><Minus size={16} /></button>
-          <button className="window-btn close" onClick={() => handleWindowAction('close')}><X size={16} /></button>
+        <div className="titlebar-drag-region" onPointerDown={event => {
+          if (window.burstDesktop && event.button === 0) handleWindowAction('drag');
+        }} />
+        {window.burstDesktop && <div className="window-controls">
+          <button aria-label="Minimize" className="window-btn" onClick={() => handleWindowAction('minimize')}><Minus size={16} /></button>
+          <button aria-label="Maximize or restore" className="window-btn" onClick={() => handleWindowAction('maximize')}><Square size={13} /></button>
+          <button aria-label="Close window" className="window-btn close" onClick={() => handleWindowAction('close')}><X size={16} /></button>
         </div>}
       </div>
 

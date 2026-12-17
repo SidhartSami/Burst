@@ -1,6 +1,6 @@
 [package]
 name = "burst"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 publish = false
 
@@ -37,6 +37,8 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 crate-type = ["rlib", "cdylib"]
 
 [target.'cfg(windows)'.dependencies]
+tao = "0.35"
+wry = { version = "0.58", default-features = false }
 windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Win32_UI_Shell","Win32_System_LibraryLoader","Win32_Media_Audio"] }
 
 [profile.release]

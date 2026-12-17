@@ -20,7 +20,7 @@ unsafe extern "system" fn dispatch(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
         match msg {
             CALLBACK if l as u32 == WM_LBUTTONUP => {
                 if let Some(app) = STATE.get() {
-                    let _ = platform::show(app.port);
+                    let _ = platform::show_link(app, None);
                 }
                 0
             }
@@ -47,7 +47,7 @@ unsafe extern "system" fn dispatch(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
                 if let Some(app) = STATE.get() {
                     match action {
                         1 => {
-                            let _ = platform::show(app.port);
+                            let _ = platform::show_link(app, None);
                         }
                         2 => {
                             app.shutdown.notify_one();

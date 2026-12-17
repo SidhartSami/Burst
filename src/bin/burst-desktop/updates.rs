@@ -297,11 +297,11 @@ mod tests {
     #[test]
     fn stable_tags_only() {
         for (tag, allowed) in [
-            ("desktop-v2.0.1", true),
-            ("desktop-v2.0.0", false),
+            ("desktop-v2.0.2", true),
+            ("desktop-v2.0.1", false),
             ("desktop-v2.10.0", true),
             ("desktop-v1.9.0", false),
-            ("desktop-v2.0.1-rc", false),
+            ("desktop-v2.0.2-rc", false),
             ("v2.0.0", false),
             ("desktop-v2.00.1", false),
         ] {

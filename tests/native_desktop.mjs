@@ -35,9 +35,10 @@ const origin='http://127.0.0.1:'+fixture.address().port;
 const reserve=createServer();reserve.listen(0,'127.0.0.1');await once(reserve,'listening');
 const port=reserve.address().port;reserve.close();await once(reserve,'close');
 const base='http://127.0.0.1:'+port;
+const desktopEnv={...process.env,BURST_PROFILE:root,BURST_PORT:String(port),BURST_DISABLE_DHT:'1',BURST_NO_CLIPBOARD:'1'};
 let proc;
 async function launch(){
- proc=spawn(binary,['--headless'],{windowsHide:true,stdio:['ignore','inherit','inherit'],env:{...process.env,BURST_PROFILE:root,BURST_PORT:String(port),BURST_DISABLE_DHT:'1',BURST_NO_CLIPBOARD:'1'}});
+ proc=spawn(binary,['--headless'],{windowsHide:true,stdio:['ignore','inherit','inherit'],env:desktopEnv});
  await until(async()=>{if(proc.exitCode!==null)throw Error('Desktop exited '+proc.exitCode);return fetch(base+'/settings').then(r=>r.ok).catch(()=>false)});
 }
 async function until(fn){
@@ -68,7 +69,26 @@ function ws(path){
 }
 const payload=(name)=>({url:origin+'/file.zip',output_path:join(root,name),interface_ips:['127.0.0.1']});
 try{
+ const legacy=createServer((req,res)=>{
+  if(req.url==='/settings') return res.end(JSON.stringify({settings:{DOWNLOAD_PATH:root}}));
+  res.writeHead(404).end();
+ });
+ legacy.listen(port,'127.0.0.1');
+ await once(legacy,'listening');
+ try{
+  const blocked=spawn(binary,['--headless'],{windowsHide:true,env:desktopEnv});
+  assert.equal((await once(blocked,'exit',{signal:AbortSignal.timeout(7000)}))[0],1);
+ }finally{
+  legacy.close();
+  await once(legacy,'close');
+ }
  await launch();
+ const desktop=await api('/desktop-instance');
+ assert.equal(desktop.protocol,'burst-desktop-v1');
+ assert.match(desktop.version,/^\d+\.\d+\.\d+$/);
+ const duplicate=spawn(binary,['--headless'],{windowsHide:true,env:desktopEnv});
+ assert.equal((await once(duplicate,'exit',{signal:AbortSignal.timeout(7000)}))[0],0);
+ assert.equal((await fetch(base+'/desktop-instance',{headers:{Origin:'https://unrelated.example'}})).status,403);
  assert.equal((await fetch(base+'/settings',{headers:{Origin:'https://unrelated.example'}})).status,403);
  await api('/settings',{settings:{THEME_MODE:'dark',DOWNLOAD_PATH:root,BASE_CHUNK_SIZE:524288}});
  assert.equal((await api('/settings')).settings.THEME_MODE,'dark');

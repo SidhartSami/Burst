@@ -1,6 +1,6 @@
 [Setup]
 AppName=Burst
-#define BurstVersion "2.0.0"
+#define BurstVersion "2.0.1"
 AppVersion={#BurstVersion}
 AppVerName=Burst {#BurstVersion}
 VersionInfoVersion={#BurstVersion}.0
@@ -15,7 +15,7 @@ UninstallDisplayIcon={app}\Burst.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=Output
-OutputBaseFilename=Burst_2.0.0_Windows_x64_Setup
+OutputBaseFilename=Burst_{#BurstVersion}_Windows_x64_Setup
 PrivilegesRequired=lowest
 ChangesEnvironment=yes
 UsedUserAreasWarning=no
@@ -27,6 +27,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef WebView2Loader
+Source: "{#WebView2Loader}"; DestName: "WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs
 Source: "vendor\librqbit\LICENSE"; DestDir: "{app}"; DestName: "librqbit-LICENSE.txt"; Flags: ignoreversion
 Source: "complete.wav"; DestDir: "{app}"; Flags: ignoreversion

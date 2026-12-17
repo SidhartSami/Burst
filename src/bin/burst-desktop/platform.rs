@@ -3,12 +3,9 @@ use burst::download::Error;
 use serde_json::json;
 use std::{process::Command, time::Duration};
 
-pub fn show(port: u16) -> Result<(), Error> {
-    show_link(port, None)
-}
-
-pub fn show_link(port: u16, magnet: Option<&str>) -> Result<(), Error> {
-    let mut url = format!("http://127.0.0.1:{port}/");
+pub fn show_link(app: &App, magnet: Option<&str>) -> Result<(), Error> {
+    let origin = format!("http://127.0.0.1:{}", app.port);
+    let mut url = format!("{origin}/");
     if let Some(link) = magnet {
         url.push_str("#magnet=");
         url.push_str(
@@ -17,17 +14,9 @@ pub fn show_link(port: u16, magnet: Option<&str>) -> Result<(), Error> {
         );
     }
     #[cfg(windows)]
-    for base in ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"] {
-        if let Some(dir) = std::env::var_os(base) {
-            let exe = std::path::PathBuf::from(dir).join("Microsoft/Edge/Application/msedge.exe");
-            if exe.is_file() {
-                Command::new(exe).arg(format!("--app={url}")).spawn()?;
-                return Ok(());
-            }
-        }
-    }
-    open::that(url)?;
-    Ok(())
+    return super::window::show(app, origin, url, magnet.is_some());
+    #[cfg(not(windows))]
+    Ok(open::that(url)?)
 }
 
 pub fn pick(file: bool) -> Result<Option<String>, Error> {

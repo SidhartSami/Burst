@@ -299,8 +299,14 @@ async fn dispatch(
         ("POST", ["torrent", id, "files", op]) | ("POST", ["torrent" | "download", id, op]) => {
             actions::update(app, id, op, &body)?
         }
+        ("GET", ["desktop-instance"]) => {
+            json!({"protocol":super::DESKTOP_PROTOCOL,"version":env!("CARGO_PKG_VERSION")})
+        }
         ("POST", ["show"]) => {
-            platform::show(app.port)?;
+            let magnet = body["magnet"]
+                .as_str()
+                .filter(|link| link.starts_with("magnet:?") && link.len() <= 8192);
+            platform::show_link(app, magnet)?;
             json!({"status":"success"})
         }
         ("POST", ["shutdown"]) => {

@@ -11,6 +11,8 @@ mod profile;
 #[cfg(windows)]
 mod tray;
 mod updates;
+#[cfg(windows)]
+mod window;
 
 use axum::{
     Router,
@@ -20,6 +22,8 @@ use axum::{
 use burst::download::Error;
 use std::path::PathBuf;
 use tower_http::services::ServeDir;
+
+const DESKTOP_PROTOCOL: &str = "burst-desktop-v1";
 
 fn main() -> Result<(), Error> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -31,6 +35,14 @@ fn main() -> Result<(), Error> {
     let result = runtime.block_on(serve());
     // Blocking socket reads can outlive the event loop. Only committed ranges are resumable.
     runtime.shutdown_timeout(std::time::Duration::from_secs(2));
+    #[cfg(windows)]
+    if let Err(error) = &result
+        && !args
+            .iter()
+            .any(|arg| arg == "--headless" || arg == "--minimized")
+    {
+        window::report_error(&error.to_string());
+    }
     result
 }
 async fn serve() -> Result<(), Error> {
@@ -70,17 +82,31 @@ async fn serve() -> Result<(), Error> {
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_secs(3))
                 .build()?;
-            let settings = client
-                .get(format!("{host}/settings"))
+            let instance = client
+                .get(format!("{host}/desktop-instance"))
                 .send()
-                .await?
-                .json::<serde_json::Value>()
-                .await?;
-            if !settings["settings"]["DOWNLOAD_PATH"].is_string() {
-                return Err(e.into());
+                .await
+                .ok()
+                .and_then(|response| response.error_for_status().ok());
+            let is_burst = match instance {
+                Some(response) => response
+                    .json::<serde_json::Value>()
+                    .await
+                    .is_ok_and(|identity| identity["protocol"] == DESKTOP_PROTOCOL),
+                None => false,
+            };
+            if !is_burst {
+                return Err(format!(
+                    "Burst could not open because port {port} is in use. If an earlier version of Burst is running, quit it completely and open Burst again."
+                ).into());
             }
             if !background {
-                platform::show_link(port, magnet.as_deref())?;
+                client
+                    .post(format!("{host}/show"))
+                    .json(&serde_json::json!({"magnet": magnet}))
+                    .send()
+                    .await?
+                    .error_for_status()?;
             }
             return Ok(());
         }
@@ -108,6 +134,7 @@ async fn serve() -> Result<(), Error> {
         "select-path",
         "select-torrent-file",
         "disk-space",
+        "desktop-instance",
         "show",
         "shutdown",
     ] {
@@ -139,7 +166,7 @@ async fn serve() -> Result<(), Error> {
         tray::start(app.clone())
     }
     if !background {
-        platform::show_link(port, magnet.as_deref())?;
+        platform::show_link(&app, magnet.as_deref())?;
     }
     if std::env::var_os("BURST_NO_CLIPBOARD").is_none() {
         platform::monitor(app.clone())
