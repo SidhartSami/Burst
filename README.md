@@ -1,63 +1,65 @@
 <div align="center">
-  <img src="assets/logo.png" width="80" alt="Burst">
+  <img src="assets/logo.png" width="72" alt="">
   <h1>Burst Download Manager</h1>
-  <p>Use Wi-Fi, Ethernet and a phone hotspot together for one download.</p>
-  <p><a href="https://sidhartsami.github.io/getburst/"><strong>Try the interactive demo</strong></a> · <a href="https://sidhartsami.github.io/getburst/download/">Download</a> · <a href="#browser-extensions">Extensions</a> · <a href="https://github.com/SidhartSami/Burst/issues">Report a problem</a></p>
+  <p><strong>Every connection. One download.</strong></p>
+  <p>Use Wi-Fi, Ethernet and a tethered phone together to download large files.<br>Free and open source for Windows, macOS and Linux. Built in Rust.</p>
+  <p><a href="https://sidhartsami.github.io/getburst/download"><strong>Download Burst</strong></a> · <a href="https://sidhartsami.github.io/getburst/#demo">Try the interactive demo</a> · <a href="#browser-extensions">Browser extensions</a> · <a href="https://github.com/SidhartSami/Burst/releases/latest">Release notes</a></p>
 </div>
 
-## Choose your edition
+![Burst showing a sample download across three connections, the live speed graph and per-connection limits](assets/demo.gif)
 
-| Edition | Status | Get started |
-| --- | --- | --- |
-| **Burst 1.x · Python** | Previous desktop generation | [Windows installer](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst_Setup_v2.0.0.exe) · [macOS DMG](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Mac.dmg) · [Linux AppImage](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Linux.AppImage) |
-| **Burst 2.0 · Rust** | Stable desktop app | [Downloads](https://sidhartsami.github.io/getburst/download) · [Source](https://github.com/SidhartSami/Burst/tree/main) · [Build and test](https://github.com/SidhartSami/Burst/blob/main/RUST.md) · [CI results](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) |
+<p align="center"><a href="https://sidhartsami.github.io/getburst/demo.mp4">Watch the recording</a> · <a href="https://sidhartsami.github.io/getburst/#compare">Compare Python and Rust</a></p>
 
-The original Python installer and Git tag still display `v2.0.0`. We kept the files and URLs unchanged so existing links work. [How version numbers work](VERSIONING.md)
+## Put your connections to work
 
-[![Burst desktop showing download progress and network activity](assets/desktop-app.png)](https://sidhartsami.github.io/getburst/#demo)
+| What you want to do | How Burst helps |
+| --- | --- |
+| Download a large file | Split supported transfers across connections and see how much each one contributes. |
+| Keep a video call running | Set a speed limit on your work connection or leave it out of new downloads. |
+| Save mobile data | Switch off your tethered phone for new transfers and schedule large files for later. |
+| Download part of a torrent | Open a magnet link or torrent file, skip unwanted files and prioritize the ones you need first. |
+| Pick up where you left off | Resume supported transfers after a restart and find completed files in History. |
 
-## Start a download
+## Your first download
 
-1. Install Burst, open **Settings** and choose a download folder. On Linux, make the AppImage executable first.
-2. Connect the networks you want to use. A phone on USB tethering can provide a second connection alongside Wi-Fi. Check your mobile data allowance first.
-3. Paste a direct file link, drop a torrent, or open a magnet link. Select the connections or torrent files you want.
-4. Watch each connection's contribution, pause a transfer, or schedule it for later. If the publisher provides a checksum, verify your file before opening it.
+1. [Install Burst](https://sidhartsami.github.io/getburst/download) and choose a folder in **Settings**. On Linux, make the AppImage executable before opening it.
+2. Open **Connections** at the bottom of the sidebar. Choose the networks to use for new downloads. One connection is enough to get started.
+3. Paste a direct file link or magnet link and select **Download**, or drag a torrent file into the window.
 
-Burst splits supported HTTP downloads into ranges and assembles them on your device. A server that only supports a single stream, or two adapters sharing one upstream link, can limit the speed gain.
-
-[Watch the desktop recording](assets/demo.mp4) · [See how connections work](https://sidhartsami.github.io/getburst/#guide)
+Burst requests different parts of a file over the connections you select, then assembles them locally. The biggest gains come from independent internet connections and servers that support range requests. Two adapters sharing one router may share the same speed limit.
 
 ## Browser extensions
 
-Install **Burst Desktop first**. With the app running, add the extension and right-click a file link to choose **Download with Burst**. The desktop app works independently. The extension needs the app to transfer files.
+**Install and open Burst Desktop first.** The optional extension sends links to the app. Right-click a file link and choose **Download with Burst**. An orange toolbar icon means the app is connected. If the icon is gray, open Burst and click the icon for setup help.
 
-[Chrome and Edge](https://chromewebstore.google.com/detail/burst-download-manager/dgikbcilhfjcdaemdnadnokpmfejhcjb) · [Firefox and Zen](https://addons.mozilla.org/en-US/firefox/addon/burst-download-manager/) · [Browser demo](https://sidhartsami.github.io/getburst/#extension)
+[Chrome and Edge](https://chromewebstore.google.com/detail/burst-download-manager/dgikbcilhfjcdaemdnadnokpmfejhcjb) · [Firefox and Zen](https://addons.mozilla.org/en-US/firefox/addon/burst-download-manager/) · [See the browser workflow](https://sidhartsami.github.io/getburst/#extension)
 
-## What changes in Burst 2.0?
+## Support and releases
 
-Burst 2.0 pairs a Rust desktop service and browser messaging host with a React interface. The Windows app runs without a bundled Python interpreter. Its optional pip command uses your Python environment.
+- [Common questions](https://sidhartsami.github.io/getburst/#faq) · [Privacy](PRIVACY.md) · [Release history and checksums](https://github.com/SidhartSami/Burst/releases)
+- [Report a problem](https://github.com/SidhartSami/Burst/issues/new) with your Burst version, operating system and steps to reproduce. Remove private links, tokens and personal paths.
+- Torrent tests cover file priorities, peer connections and partial downloads from Python. A combined physical Wi-Fi and Ethernet torrent test is still pending.
 
-On one Windows PC, the Rust engine calculated selected-file progress for a 500-file test torrent in **0.56 ms** versus **237 ms** for Python. The median 64 MiB file merge took **184 ms** versus **187 ms**. Both comparisons used five timed samples. Network transfer rates depend on your connections and the server.
+<details>
+<summary>Previous Python edition and migration</summary>
 
-[Progress benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_progress.py) · [Merge benchmark](https://github.com/SidhartSami/Burst/blob/main/tests/benchmark_native_files.py)
+Burst 1.x is the original Python edition. Its historical tag and packages still display v2.0.0 so existing links keep working. Burst 2.0 uses the Rust engine.
 
-Burst 2.0 supports torrent file priorities and multiple source addresses for TCP peers. A physical Wi-Fi transfer passed. Combined Wi-Fi and Ethernet testing is still pending. [Validation notes](https://github.com/SidhartSami/Burst/blob/main/RUST.md#remaining-parity-work)
+[Windows](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst_Setup_v2.0.0.exe) · [macOS](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Mac.dmg) · [Linux](https://github.com/SidhartSami/Burst/releases/download/v2.0.0/Burst-Linux.AppImage) · [Python source](https://github.com/SidhartSami/Burst/tree/163d712) · [Version policy](VERSIONING.md)
 
-## Development
+</details>
 
-To build the Rust app, use stable Rust, a platform linker and Node.js 24.
+## Build from source
 
-```sh
+Use stable Rust, Node.js 24 and the [platform build dependencies](RUST.md). On Windows with MSVC, install the Windows SDK for the icon resource compiler.
+
+~~~sh
 git clone https://github.com/SidhartSami/Burst.git
 cd Burst
 npm ci --prefix frontend
 npm run build --prefix frontend
 cargo test --locked
 cargo run --release --locked --bin burst-desktop
-```
+~~~
 
-For the Python edition, use the [Python source snapshot](https://github.com/SidhartSami/Burst/tree/163d712). Build the frontend as above, install [backend dependencies](https://github.com/SidhartSami/Burst/blob/163d712/backend/requirements.txt) in a virtual environment and launch `python backend/main.py` on Windows. Linux and macOS use `launch_linux.py` and `launch_mac.py`.
-
-When [filing a bug](https://github.com/SidhartSami/Burst/issues/new), include your edition, OS, connection types and steps to reproduce. Remove private URLs, tokens and personal file paths from logs.
-
-[Privacy](PRIVACY.md) · [Release history](https://github.com/SidhartSami/Burst/releases) · [Version policy](VERSIONING.md)
+[Build checks](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) · [Torrent benchmark](tests/benchmark_native_progress.py) · [File assembly benchmark](tests/benchmark_native_files.py)
