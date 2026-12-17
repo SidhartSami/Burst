@@ -7,7 +7,7 @@ import SchedulePage, { newSchedule } from "./components/SchedulePage";
 import TorrentAddModal, { cleanReleaseTitle } from "./TorrentAddModal";
 import ExtensionsPopover from "./components/ExtensionsPopover";
 import {
-  Wifi, EthernetPort, Smartphone, Activity, Link2, ArrowUpRight,
+  Wifi, EthernetPort, Smartphone, Activity, Link2, SlidersHorizontal,
   AlertTriangle,
   AlertCircle,
   CheckCircle2,
@@ -267,6 +267,7 @@ function PromptModal({ isOpen, title, message, hint, defaultValue, onConfirm, on
         <h3>{title}</h3>
         <input
           autoFocus
+          aria-label={title}
           type="number"
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -278,6 +279,89 @@ function PromptModal({ isOpen, title, message, hint, defaultValue, onConfirm, on
           <button className="btn-primary" onClick={() => onConfirm(value)}>OK</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ConnectionsPanel({ selected, inactive, collapsed, toggle, limits, showPrompt, measured }) {
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const total = selected.length + inactive.length;
+
+  function close() {
+    setOpen(false);
+    setPinned(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = event => {
+      if (!root.current.contains(event.target)) close();
+    };
+    const escape = event => {
+      if (event.key === "Escape") {
+        trigger.current.focus();
+        close();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return (
+    <div className="connection-menu" ref={root}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => { if (!pinned && !root.current.contains(document.activeElement)) close(); }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
+      <button className="connection-trigger" ref={trigger} aria-label={collapsed ? "Connections" : undefined} aria-expanded={open}
+        title="Connections and speed limits"
+        onFocus={event => { if (event.target.matches(":focus-visible")) setOpen(true); }}
+        onClick={() => {
+          if (pinned) close();
+          else { setPinned(true); setOpen(true); }
+        }}>
+        <SlidersHorizontal size={16} />
+        {!collapsed && <><span>Connections</span><small>{selected.length}/{total}</small><ChevronUp size={14} /></>}
+      </button>
+      {open && (
+        <section className="connection-popover" aria-label="Connections for new downloads">
+          <h2>Connections</h2>
+          <p>{total ? "For new downloads" : "No connections detected"}</p>
+          {[...selected, ...inactive].map(iface => {
+            const ip = iface.ip_address;
+            const name = shortName(iface.name, iface.interface_type);
+            const Icon = /wi-?fi|wlan/i.test(name) ? Wifi : name === "Phone" ? Smartphone : EthernetPort;
+            const speed = measured.find(item => item.ip_address === ip)?.speed_mb_s;
+            const limit = limits[ip] ? String(limits[ip] / 1048576) : "";
+            const limitText = limit ? Number(Number(limit).toFixed(3)) + " MB/s" : "Set limit";
+            return (
+              <div className="connection-row" key={ip}>
+                <Icon size={17} aria-hidden="true" />
+                <div title={iface.name}>
+                  <strong>{name}</strong>
+                  <small>{ip}{speed > 0 && " · " + speed.toFixed(2) + " MB/s"}</small>
+                </div>
+                <button className="connection-limit" aria-label={limitText + " for " + name}
+                  onClick={() => {
+                    close();
+                    showPrompt({ title: name + " speed limit (MB/s)", hint: "Enter 0 for unlimited speed.", value: limit, ip });
+                  }}>
+                  {limitText}
+                </button>
+                <input type="checkbox" role="switch" className="preference-switch"
+                  aria-label={name + " " + ip} checked={selected.includes(iface)}
+                  onChange={() => toggle(ip)} />
+              </div>
+            );
+          })}
+        </section>
+      )}
     </div>
   );
 }
@@ -1704,7 +1788,6 @@ export default function App() {
     }
   };
 
-  const activeConnectionCount = interfaces.length;
   const nextAdapters = interfaces.filter(i => !selectedIps.length || selectedIps.includes(i.ip_address));
   const inactiveAdapters = interfaces.filter(iface => !nextAdapters.includes(iface));
   const liveRate = activeJobs.reduce((rate, id) => {
@@ -1926,9 +2009,6 @@ export default function App() {
                 }} />
               )}
             </button>
-            <button className={`nav-item ${activeTab === 'connections' ? 'active' : ''}`} onClick={() => setActiveTab('connections')} title="Connections">
-              <Zap size={16} /> {!isSidebarCollapsed && "Connections"}
-            </button>
             <button className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')} title="Settings">
               <Settings size={16} /> {!isSidebarCollapsed && "Settings"}
             </button>
@@ -1945,14 +2025,11 @@ export default function App() {
             </button>
           </div>
 
-          {!isSidebarCollapsed && (
-            <div className="sidebar-footer">
-              <div className="conn-pill">
-                <div className="conn-dot" style={{ background: activeConnectionCount > 0 ? 'var(--success)' : 'var(--danger)' }} />
-                {activeConnectionCount} connected
-              </div>
-            </div>
-          )}
+          <ConnectionsPanel
+            selected={nextAdapters} inactive={inactiveAdapters} collapsed={isSidebarCollapsed}
+            toggle={toggleAdapter} limits={bandwidthLimits} showPrompt={setPromptData}
+            measured={renderedInterfaces}
+          />
         </aside>
 
         <main className="content-area">
@@ -2163,22 +2240,6 @@ export default function App() {
                     </div>
                   </header>
                   <div className="top-controls">
-                    <div className="adapter-strip" role="group" aria-label="Connections for new downloads">
-                      <span>For new downloads</span>
-                      {[...nextAdapters, ...inactiveAdapters].map(iface => {
-                        const ip = iface.ip_address;
-                        const name = shortName(iface.name, iface.interface_type);
-                        const Icon = /wi-?fi|wlan/i.test(name) ? Wifi : name === "Phone" ? Smartphone : EthernetPort;
-                        const selected = nextAdapters.includes(iface);
-                        return <button key={ip} className="adapter-chip" aria-pressed={selected}
-                          title={iface.name + " · " + ip} onClick={()=>toggleAdapter(ip)}>
-                          <Icon size={15} aria-hidden="true"/><span>{name}</span>
-                        </button>;
-                      })}
-                      <button className="network-link" onClick={()=>setActiveTab("connections")}>
-                        {interfaces.length ? "Manage" : "Check connections"}<ArrowUpRight size={14}/>
-                      </button>
-                    </div>
                     <div className="input-group" style={{ position: 'relative' }}>
                       <input
                         type="text"
@@ -2594,46 +2655,6 @@ export default function App() {
               setMissed={setMissedSchedules}
               notify={setToast}
             />
-          )}
-
-          {activeTab === 'connections' && (
-            <div className="content-body">
-              <div className="section-label">Interfaces</div>
-              <table className="conn-table">
-                <tbody>
-                  {renderedInterfaces.map((iface) => (
-                    <tr className="conn-row" key={iface.ip_address}>
-                      <td>
-                        <div className="conn-name">
-                          <div className="conn-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: toneFor(shortName(iface.name, iface.interface_type), iface.ip_address, renderedInterfaces).dot }} />
-                          {iface.name || iface.ip_address}
-                          {iface.name !== shortName(iface.name, iface.interface_type) && <span className="conn-type">{shortName(iface.name, iface.interface_type)}</span>}
-                        </div>
-                      </td>
-                      <td style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'monospace', paddingRight: '16px' }}>
-                        {iface.ip_address}
-                      </td>
-                      <td className="conn-speed">
-                        {iface.speed_mb_s ? `${iface.speed_mb_s.toFixed(2)} MB/s` : '0.00 MB/s'}
-                      </td>
-                      <td>
-                        <div className="conn-actions">
-                          {bandwidthLimits[iface.ip_address] && <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', paddingRight: '8px' }}>Limit: {(bandwidthLimits[iface.ip_address] / 1024 / 1024).toFixed(1)} MB/s</span>}
-                          <button className="btn-small" onClick={() => {
-                            setPromptData({
-                              title: "Set bandwidth limit (MB/s)",
-                              hint: "Enter 0 to remove the limit (unlimited).",
-                              ip: iface.ip_address,
-                              value: bandwidthLimits[iface.ip_address] ? (bandwidthLimits[iface.ip_address] / 1024 / 1024).toString() : ""
-                            });
-                          }}>Set limit (MB/s)</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
 
           {activeTab === 'settings' && (

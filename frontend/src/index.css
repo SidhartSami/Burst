@@ -21,8 +21,8 @@
   --accent-text: #191108;
   --accent-label: var(--text);
   --focus-ring: var(--text);
-  --chip-off: #292929;
-  --chip-off-label: #ebebeb;
+  --chip-off: #fff;
+
 
   --success: #16a34a;
   --success-dim: rgba(22, 163, 74, 0.1);
@@ -52,6 +52,7 @@
   --accent-dim: color-mix(in srgb, var(--accent) 15%, transparent);
   --accent-label: var(--accent);
   --focus-ring: var(--text);
+  --chip-off: #292929;
   color-scheme: dark;
 
   --success: #4ade80;
@@ -2425,25 +2426,8 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outlin
 .transfer-rate {display:flex;align-items:center;gap:9px;padding:9px 15px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);box-shadow:0 3px 15px #16273810;color:var(--text);font-size:14px;font-variant-numeric:tabular-nums}
 .transfer-rate svg {color:var(--accent)}
 .top-controls {padding:17px 26px 18px;gap:13px}
-.adapter-strip,.adapter-chip,.network-link,.queue-shortcuts,.queue-shortcuts button {display:flex;align-items:center;gap:7px}
-.adapter-strip {font-size:12px;flex-wrap:wrap;color:var(--text-muted);gap:8px}
-.adapter-strip>span {font-weight:500;margin-right:4px}
-.adapter-chip,.queue-shortcuts button {border-radius:22px;font-weight:600;color:var(--text-muted);padding:6px 11px;border:1px solid var(--border);background:var(--surface)}
-.adapter-chip span {overflow:hidden;text-overflow:ellipsis;max-width:145px;white-space:nowrap}
-.adapter-chip {
-  color: var(--chip-off-label);
-  background: var(--chip-off);
-  border-color: transparent;
-  padding-inline: 13px;
-}
-.adapter-chip[aria-pressed=true] {
-  color: var(--accent-text);
-  background: var(--accent);
-}
-.adapter-chip[aria-pressed=true]:hover {background:var(--accent-hover)}
-.adapter-chip[aria-pressed=true] svg {stroke-width:2.4}
-.network-link {margin-left:auto;color:var(--accent-label);font-weight:600;padding:5px}
-.network-link svg {color:var(--accent)}
+.queue-shortcuts,.queue-shortcuts button {display:flex;align-items:center;gap:7px}
+.queue-shortcuts button {border-radius:22px;font-weight:600;border:1px solid var(--border);background:var(--surface)}
 .top-controls .path-input-container {min-width:0;border-color:transparent;background:transparent;padding-left:2px}
 .top-controls .path-input-container:hover,.top-controls .path-input-container:focus-within {border-color:var(--border);padding-left:10px}
 .top-controls .browse-btn-icon {border-radius:10px;background:var(--surface-2)}
@@ -2456,16 +2440,16 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outlin
 .drop-mark~p {max-width:365px;text-wrap:balance}
 .queue-shortcuts {margin-top:17px;font-size:12px;gap:10px}
 .queue-shortcuts button {padding:9px 14px;color:var(--text)}
-.queue-shortcuts button:hover,.adapter-chip:hover {border-color:var(--accent)}
+.queue-shortcuts button:hover {border-color:var(--accent)}
 .queue-shortcuts svg {color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){
  .sky-birds {animation:glide 13s ease-in-out infinite alternate}
  @keyframes glide {to{transform:translate(34px,-9px)}}
  .drop-mark svg {animation:dropIn .85s ease-out both}
  @keyframes dropIn {0%{opacity:0;transform:translateY(-7px)}65%{transform:translateY(3px)}}
- .adapter-chip,.queue-shortcuts button,.btn-primary svg,.nav-item svg {transition:transform .2s ease,background-color .2s,border-color .2s}
- .queue-shortcuts button:hover,.adapter-chip:hover {transform:translateY(-2px)}
- .adapter-chip:active,.queue-shortcuts button:active {transform:scale(.96)}
+ .queue-shortcuts button,.btn-primary svg,.nav-item svg {transition:transform .2s ease,background-color .2s,border-color .2s}
+ .queue-shortcuts button:hover {transform:translateY(-2px)}
+ .queue-shortcuts button:active {transform:scale(.96)}
  .btn-primary:hover svg {transform:translateY(2px)}
  .nav-item:hover svg {transform:scale(1.12)}
 }
@@ -2473,7 +2457,7 @@ button:focus-visible,a:focus-visible {outline:2px solid var(--focus-ring);outlin
  .queue-heading {padding:11px 18px}
  .top-controls {padding:12px 16px;gap:9px}
  .empty-state:has(.drop-mark) {padding:14px!important}
- .adapter-strip>span {display:none}
+
  .content-body {padding:16px}
 }
 @media(max-width:660px){.sidebar {width:136px}.transfer-rate {padding:6px 9px}.queue-heading {padding-inline:12px}.input-group {gap:6px}.input-group .btn-primary {padding:0 12px}}
