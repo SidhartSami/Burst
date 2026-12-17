@@ -23,9 +23,10 @@ pub fn pick(file: bool) -> Result<Option<String>, Error> {
     #[cfg(windows)]
     let output = {
         use std::os::windows::process::CommandExt;
-        let script = if file {
-            "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Filter='BitTorrent|*.torrent'; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($d.FileName)}"
-        } else {
+        if file {
+            return super::window::select_torrent();
+        }
+        let script = {
             "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($d.SelectedPath)}"
         };
         Command::new("powershell.exe")

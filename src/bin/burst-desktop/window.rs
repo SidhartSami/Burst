@@ -8,7 +8,9 @@ use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
-    platform::windows::{EventLoopBuilderExtWindows, IconExtWindows, WindowBuilderExtWindows},
+    platform::windows::{
+        EventLoopBuilderExtWindows, IconExtWindows, WindowBuilderExtWindows, WindowExtWindows,
+    },
     window::{Icon, Window, WindowBuilder},
 };
 use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
@@ -19,6 +21,7 @@ enum Command {
     Minimize,
     ToggleMaximize,
     Close,
+    PickTorrent(mpsc::Sender<Result<Option<String>, Error>>),
 }
 
 static WINDOW: Mutex<Option<EventLoopProxy<Command>>> = Mutex::new(None);
@@ -63,6 +66,7 @@ pub fn show(app: &App, origin: String, url: String, magnet: bool) -> Result<(), 
                         Event::UserEvent(command) => {
                             if let Some((_, window)) = &desktop {
                                 match command {
+                                    Command::PickTorrent(reply) => { let _ = reply.send(pick_torrent(window)); }
                                     Command::Drag => { let _ = window.drag_window(); }
                                     Command::Minimize => window.set_minimized(true),
                                     Command::ToggleMaximize => window.set_maximized(!window.is_maximized()),
@@ -89,6 +93,44 @@ pub fn show(app: &App, origin: String, url: String, magnet: bool) -> Result<(), 
         .map_err(|_| "The Burst window thread has stopped".into())
 }
 
+pub fn select_torrent() -> Result<Option<String>, Error> {
+    let (reply, result) = mpsc::channel();
+    let proxy = WINDOW
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("Burst window unavailable")?;
+    proxy
+        .send_event(Command::PickTorrent(reply))
+        .map_err(|_| "Window closed")?;
+    result.recv()?
+}
+
+fn pick_torrent(window: &Window) -> Result<Option<String>, Error> {
+    use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let mut path = vec![0u16; 32768];
+    let mut dialog = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: window.hwnd() as _,
+        lpstrTitle: windows_sys::core::w!("Open torrent file"),
+        lpstrFilter: windows_sys::core::w!("Torrent files (*.torrent)\0*.torrent\0"),
+        lpstrFile: path.as_mut_ptr(),
+        nMaxFile: path.len() as u32,
+        Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_HIDEREADONLY,
+        ..Default::default()
+    };
+    // The owner and UTF-16 buffer remain alive through the modal call.
+    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+        let code = unsafe { CommDlgExtendedError() };
+        if code != 0 {
+            return Err(format!("Could not open torrent picker ({code})").into());
+        }
+        return Ok(None);
+    }
+    let end = path.iter().position(|&c| c == 0).unwrap_or(path.len());
+    Ok(Some(String::from_utf16(&path[..end])?))
+}
+
 fn activate(window: &Window) {
     window.set_visible(true);
     window.set_minimized(false);
@@ -102,10 +144,7 @@ fn create_window(
     profile: PathBuf,
     proxy: EventLoopProxy<Command>,
 ) -> Result<(WebView, Window), Error> {
-    let icon = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Icon::from_path(exe.with_file_name("logo.ico"), None).ok())
-        .or_else(|| Icon::from_path("assets/logo.ico", None).ok());
+    let icon = Icon::from_resource(1, None).ok();
     let window = WindowBuilder::new()
         .with_title("Burst")
         .with_inner_size(LogicalSize::new(1150, 760))
