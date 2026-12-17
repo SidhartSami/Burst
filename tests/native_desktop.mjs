@@ -128,6 +128,18 @@ try{
  assert.ok(schedule.schedule_id);
  await until(async()=> (await api('/history')).history.find(j=>j.output_path===join(root,'b')));
  assert.equal(await readFile(join(root,'b'),'utf8'),'text');
+ await writeFile(join(root,'report.txt'),'previous run');
+ await writeFile(join(root,'report (1).txt'),'another run');
+ const daily=await api('/schedule',{...payload('report.txt'),url:origin+'/plain',repeat:'daily',scheduled_time:new Date(Date.now()+1200).toISOString()});
+ const copy=join(root,'report (2).txt');
+ await until(async()=> (await api('/history')).history.some(j=>j.output_path===copy));
+ assert.equal(await readFile(copy,'utf8'),'text');
+ assert.equal(await readFile(join(root,'report.txt'),'utf8'),'previous run');
+ assert.equal(await readFile(join(root,'report (1).txt'),'utf8'),'another run');
+ const next=(await api('/schedules')).schedules.find(entry=>entry.schedule_id===daily.schedule_id);
+ assert.ok(new Date(next.scheduled_time)>new Date(daily.scheduled_time));
+ await api('/schedules/'+daily.schedule_id,undefined,'DELETE');
+ console.log('Verified recurring downloads preserve existing files and advance to the next run');
  await api('/file',{file_path:join(root,'a')},'DELETE');
  await api('/history/clear',{});
  assert.equal((await api('/history')).history.length,0);

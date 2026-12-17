@@ -163,8 +163,27 @@ impl Manager {
             if path.is_dir() || path.to_string_lossy().ends_with(['/', '\\']) {
                 path.push(network::filename(&parsed))
             }
-            if path.exists() && !restore {
-                return Err("Destination already exists. Choose a new file name.".into());
+            if !restore && path.try_exists()? {
+                if !request["schedule_id"].is_string()
+                    || !matches!(request["repeat"].as_str(), Some("daily" | "weekly"))
+                {
+                    return Err("Destination already exists. Choose a new file name.".into());
+                }
+                // Keep earlier runs and their history paths intact.
+                let stem = path
+                    .file_stem()
+                    .ok_or("Missing file name")?
+                    .to_string_lossy();
+                let suffix = path
+                    .extension()
+                    .map_or_else(String::new, |ext| format!(".{}", ext.to_string_lossy()));
+                for index in 1u32.. {
+                    let candidate = path.with_file_name(format!("{stem} ({index}){suffix}"));
+                    if !candidate.try_exists()? {
+                        path = candidate;
+                        break;
+                    }
+                }
             }
         }
         let filename = path
