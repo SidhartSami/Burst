@@ -1,0 +1,364 @@
+/* Shared desktop pages size themselves against the space beside the sidebar. */
+.desktop-toast {
+  position: fixed;
+  bottom: 18px;
+  right: 24px;
+  background: var(--text);
+  color: var(--bg);
+  max-width: calc(100% - 48px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: slideIn .2s ease;
+}
+
+@media (max-height: 560px) {
+  .desktop-toast {
+    top: 40px;
+    bottom: auto;
+    right: 50%;
+    translate: 50% 0;
+  }
+}
+
+.content-area {
+  container-type: inline-size;
+}
+
+.desktop-page {
+  --page-gutter: clamp(16px, 3.4cqi, 36px);
+  --panel-padding: clamp(18px, 2.6cqi, 28px);
+  --field-background: var(--bg);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--page-gutter) var(--page-gutter);
+  font-size: 13px;
+}
+
+.desktop-page-header,
+.calendar-header,
+.agenda-heading,
+.schedule-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.desktop-page-header {
+  justify-content: space-between;
+  padding-block: 24px 22px;
+}
+
+.desktop-page h1 {
+  font-size: clamp(23px, 3cqi, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.04em;
+}
+
+.desktop-page h2 {
+  font-weight: 650;
+  letter-spacing: -.02em;
+  font-size: 16px;
+}
+
+.desktop-page :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 450;
+  height: 100%;
+  outline: none;
+}
+
+.desktop-control {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--field-background);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: border-color .16s, box-shadow .16s;
+}
+
+.desktop-control svg { flex: none; }
+.desktop-control:has(select) { position: relative; padding: 0; }
+.desktop-control select { appearance: none; padding: 0 34px 0 12px; cursor: pointer; }
+.desktop-control option { color: var(--text); background: var(--surface); }
+.desktop-control select + svg { position: absolute; right: 12px; pointer-events: none; }
+.desktop-control input::placeholder { color: var(--text-muted); }
+.desktop-control:hover { border-color: var(--text-muted); }
+.desktop-control:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.desktop-control button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 32px;
+  min-width: 32px;
+  margin-right: -8px;
+  border-radius: 6px;
+}
+
+.desktop-control button:hover,
+.calendar-header button:enabled:hover,
+.calendar-grid button:enabled:not([aria-pressed="true"]):hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.desktop-page .btn-primary {
+  justify-content: center;
+  flex: none;
+  height: 38px;
+  padding: 0 17px;
+  font-weight: 650;
+}
+
+.local-time,
+.agenda-repeat,
+.schedule-error,
+.agenda-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.schedule-composer,
+.agenda ul {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.schedule-composer {
+  display: grid;
+  grid-template-columns: minmax(288px, 39%) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.calendar,
+.schedule-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--panel-padding);
+  gap: 16px;
+  min-width: 0;
+}
+
+.calendar {
+  border-right: 1px solid var(--border);
+}
+
+.calendar-header { gap: 4px; }
+.calendar-header h2 { margin-right: auto; }
+.calendar-header button,
+.agenda-cancel {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  place-items: center;
+}
+
+.calendar button:disabled { opacity: .36; cursor: default; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  place-items: center;
+  gap: 3px 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-grid > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding-bottom: 6px;
+}
+
+.calendar-grid button {
+  position: relative;
+  width: min(100%, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-weight: 500;
+  transition: color .16s, background .16s;
+}
+
+.calendar-grid .adjacent-month { color: var(--text-muted); }
+.calendar-grid button[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.calendar-grid button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.calendar-grid i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  bottom: 3px;
+  left: calc(50% - 2px);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.calendar-grid [aria-pressed="true"] i { background: currentColor; }
+.calendar-shortcuts,
+.schedule-options {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calendar-shortcuts button,
+.agenda button:not(.agenda-cancel) {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 550;
+  padding: 6px 12px;
+  transition: background .16s;
+}
+
+.calendar-shortcuts button:hover,
+.agenda button:not(.agenda-cancel):hover {
+  background: var(--surface-hover);
+}
+
+.schedule-field {
+  display: grid;
+  gap: 7px;
+  font-weight: 550;
+  min-width: 0;
+}
+
+.schedule-options { gap: 16px; }
+.compact-date { display: none; }
+.schedule-options input[type=time] {
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.schedule-options input::-webkit-calendar-picker-indicator {
+  padding: 5px;
+  margin-right: -5px;
+  cursor: pointer;
+}
+
+.schedule-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.schedule-footer button { margin-left: auto; }
+.schedule-error { color: var(--danger); }
+.agenda-heading { margin: 26px 0 12px; }
+.agenda-heading > span {
+  padding: 1px 8px;
+  border-radius: 12px;
+  background: var(--surface-hover);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agenda-heading button { margin-left: auto; }
+.agenda li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+}
+
+.agenda li + li { border-top: 1px solid var(--border); }
+.agenda-date {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 46px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 5px 0;
+  line-height: 1.1;
+}
+
+.agenda-date span {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--accent-label);
+}
+
+.agenda-date strong { font-size: 17px; }
+.agenda-item {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.agenda-item strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.agenda-item time,
+.agenda-repeat { color: var(--text-muted); font-size: 12px; }
+.agenda-repeat { min-width: 70px; justify-content: end; }
+.agenda-cancel:hover { color: var(--danger); background: var(--danger-dim); }
+.agenda-empty {
+  justify-content: center;
+  border-block: 1px solid var(--border);
+  padding: 32px 0;
+  gap: 12px;
+}
+
+@container (max-width: 750px) {
+  .schedule-composer { grid-template-columns: minmax(0, 1fr); }
+  .calendar { display: none; }
+  .compact-date { display: grid; }
+  .schedule-options { grid-template-columns: 1.15fr 1fr 1fr; gap: 10px; }
+  .desktop-page-header { padding-block: 18px; }
+}
+
+@container (max-width: 490px) {
+  .agenda li { gap: 9px; padding: 12px; }
+  .agenda-repeat { min-width: 0; }
+  .agenda-date { display: none; }
+  .schedule-options { gap: 8px; }
+  .schedule-options .desktop-control { padding-inline: 7px; }
+  .schedule-options select { padding-inline: 0 20px; }
+  .schedule-options select + svg { right: 6px; }
+}
+
+@container (max-width: 450px) {
+  .schedule-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compact-date { grid-column: 1 / -1; }
+  .schedule-footer { flex-direction: column; }
+  .schedule-footer button { width: 100%; }
+}

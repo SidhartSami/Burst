@@ -2,7 +2,7 @@ import Updates from "./components/Updates";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import SpeedTrace from "./components/SpeedTrace";
 import { friendlyError } from "./utils/errors";
-import SchedulePicker from "./components/SchedulePicker";
+import SchedulePage, { newSchedule } from "./components/SchedulePage";
 import TorrentAddModal, { cleanReleaseTitle } from "./TorrentAddModal";
 import ExtensionsPopover from "./components/ExtensionsPopover";
 import {
@@ -722,13 +722,7 @@ export default function App() {
   const [verificationError, setVerificationError] = useState(null);
 
   // Schedule state
-  const [scheduleUrl, setScheduleUrl] = useState("");
-  const [schedulePath, setSchedulePath] = useState("C:/Burst-Downloads/");
-  const [scheduleDate, setScheduleDate] = useState("");
-  const [scheduleTime, setScheduleTime] = useState("09:00");
-  const [scheduleRepeat, setScheduleRepeat] = useState("once");
-  const [scheduleError, setScheduleError] = useState(null);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleDraft, setScheduleDraft] = useState(newSchedule);
   const [schedules, setSchedules] = useState([]);
   const [missedSchedules, setMissedSchedules] = useState([]);
   const [jobStatuses, setJobStatuses] = useState({});
@@ -1719,110 +1713,6 @@ export default function App() {
     }
   };
 
-  // ---- Schedule helpers ----
-
-  const formatScheduleTime = (isoStr) => {
-    if (!isoStr) return "";
-    try {
-      const d = new Date(isoStr);
-      const now = new Date();
-      const todayStr = now.toDateString();
-      const tomorrowStr = new Date(now.getTime() + 86400000).toDateString();
-      const dStr = d.toDateString();
-      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      if (dStr === todayStr) return `Today at ${timeStr}`;
-      if (dStr === tomorrowStr) return `Tomorrow at ${timeStr}`;
-      return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ` at ${timeStr}`;
-    } catch { return isoStr; }
-  };
-
-  const extractScheduleName = (url) => {
-    if (!url) return "download";
-    try {
-      const u = new URL(url);
-      const segs = u.pathname.split("/").filter(Boolean);
-      const last = segs[segs.length - 1] || u.hostname;
-      return last.length > 40 ? last.slice(0, 40) + "…" : last;
-    } catch {
-      return url.length > 40 ? url.slice(0, 40) + "…" : url;
-    }
-  };
-
-  const handleScheduleSubmit = async () => {
-    setScheduleError(null);
-    const cleanUrl = scheduleUrl.trim();
-    const cleanPath = schedulePath.trim();
-
-    if (!cleanUrl) { setScheduleError("URL is required"); return; }
-    if (!scheduleDate || !scheduleTime) { setScheduleError("Date and time are required"); return; }
-
-    const isoString = `${scheduleDate}T${scheduleTime}:00`;
-    const fireAt = new Date(isoString);
-    if (isNaN(fireAt.getTime()) || fireAt <= new Date()) {
-      setScheduleError("Please pick a future time");
-      return;
-    }
-
-    setScheduleLoading(true);
-    try {
-      const resp = await fetch(`${API_BASE}/schedule`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: cleanUrl,
-          output_path: cleanPath,
-          scheduled_time: isoString,
-          repeat: "once",
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        setScheduleError(data.detail || "Failed to schedule download");
-      } else {
-        setSchedules(prev => [...prev, data].sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time)));
-        setScheduleUrl("");
-        setScheduleDate("");
-        setScheduleTime("09:00");
-        setScheduleRepeat("once");
-        setToast("Download scheduled!");
-      }
-    } catch (err) {
-      setScheduleError("Connection error — could not schedule download");
-    } finally {
-      setScheduleLoading(false);
-    }
-  };
-
-  const handleCancelSchedule = async (scheduleId) => {
-    try {
-      await fetch(`${API_BASE}/schedules/${scheduleId}`, { method: "DELETE" });
-      setSchedules(prev => prev.filter(s => s.schedule_id !== scheduleId));
-    } catch {
-      setToast("Failed to cancel schedule");
-    }
-  };
-
-  const handleDismissMissed = async () => {
-    try {
-      await fetch(`${API_BASE}/schedules/missed`, { method: "DELETE" });
-      setMissedSchedules([]);
-    } catch { }
-  };
-
-  const handleReschedule = (entry) => {
-    // Pre-fill the form with the missed schedule's data
-    setScheduleUrl(entry.url || "");
-    setSchedulePath(entry.output_path || "C:/Burst-Downloads/");
-    setScheduleRepeat(entry.repeat || "once");
-    // Default to tomorrow same time
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setScheduleDate(tomorrow.toISOString().split("T")[0]);
-    const origTime = entry.scheduled_time ? entry.scheduled_time.split("T")[1]?.slice(0, 5) : "";
-    setScheduleTime(origTime || "09:00");
-    setActiveTab("schedule");
-  };
-
   const activeConnectionCount = interfaces.length;
   const nextAdapters = interfaces.filter(i => !selectedIps.length || selectedIps.includes(i.ip_address));
   const inactiveAdapters = interfaces.filter(iface => !nextAdapters.includes(iface));
@@ -2019,7 +1909,12 @@ export default function App() {
             <button
               className={`nav-item ${activeTab === 'schedule' ? 'active' : ''}`}
               onClick={() => {
+                if (!scheduleDraft.url && new Date(scheduleDraft.date + "T" + scheduleDraft.time) <= new Date()) {
+                  const { date, time } = newSchedule();
+                  setScheduleDraft(previous => ({ ...previous, date, time }));
+                }
                 setActiveTab('schedule');
+                fetch(API_BASE + "/schedules/missed").then(r => r.json()).then(d => setMissedSchedules(d.missed || [])).catch(() => {});
                 fetch(`${API_BASE}/schedules`).then(r => r.json()).then(d => setSchedules(d.schedules || [])).catch(() => {});
               }}
               title="Schedule"
@@ -2696,135 +2591,18 @@ export default function App() {
           )}
 
           {activeTab === 'schedule' && (
-            <div className="schedule-page">
-              <header className="schedule-heading">
-                <h1>Schedule</h1>
-                <p>Choose when a download should start.</p>
-              </header>
-
-              {/* Missed schedules banner */}
-              {missedSchedules.length > 0 && (
-                <div className="schedule-missed-banner">
-                  <div className="schedule-missed-banner-header">
-                    <span>⚠ {missedSchedules.length} missed schedule{missedSchedules.length > 1 ? 's' : ''} while app was closed</span>
-                    <button className="schedule-missed-dismiss" onClick={handleDismissMissed}>Dismiss</button>
-                  </div>
-                  {missedSchedules.map(entry => (
-                    <div className="schedule-missed-item" key={entry.schedule_id}>
-                      <Clock size={11} />
-                      <span>{extractScheduleName(entry.url)}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>— was {formatScheduleTime(entry.scheduled_time)}</span>
-                      <button className="schedule-missed-reschedule" onClick={() => handleReschedule(entry)}>Reschedule</button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Add Scheduled Download */}
-              <div className="schedule-section">
-                <h2 className="schedule-section-label">New scheduled download</h2>
-                <div className="schedule-form">
-                  <input
-                    id="schedule-url-input"
-                    type="text"
-                    className="schedule-input"
-                    placeholder="https://example.com/file.zip or magnet:?xt=…"
-                    value={scheduleUrl}
-                    onChange={e => { setScheduleUrl(e.target.value); setScheduleError(null); }}
-                  />
-
-                  <div className="sched-row" style={{ alignItems: 'stretch' }}>
-                    <input
-                      id="schedule-path-input"
-                      type="text"
-                      className="schedule-input"
-                      placeholder="Save path (e.g. C:/Burst-Downloads/)"
-                      value={schedulePath}
-                      onChange={e => setSchedulePath(e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                    <button
-                      className="browse-btn-icon schedule-browse-btn"
-                      onClick={async () => {
-                        try {
-                          const r = await fetch(`${API_BASE}/select-path`);
-                          const d = await r.json();
-                          if (d.path) setSchedulePath(d.path + "/");
-                        } catch { }
-                      }}
-                      title="Pick folder"
-                    >
-                      <FolderOpen size={16} />
-                    </button>
-                  </div>
-
-                  <SchedulePicker
-                    date={scheduleDate}
-                    time={scheduleTime}
-                    onDateChange={(d) => { setScheduleDate(d); setScheduleError(null); }}
-                    onTimeChange={(t) => { setScheduleTime(t); setScheduleError(null); }}
-                    error={scheduleError}
-                    onErrorClear={() => setScheduleError(null)}
-                  />
-
-                  <button
-                    id="schedule-submit-btn"
-                    className="schedule-btn"
-                    onClick={handleScheduleSubmit}
-                    disabled={scheduleLoading}
-                    style={{ width: '100%', justifyContent: 'center' }}
-                  >
-                    {scheduleLoading
-                      ? <div className="spinner-small" style={{ width: '13px', height: '13px', borderWidth: '2px' }} />
-                      : <Clock size={14} />
-                    }
-                    Schedule Download
-                  </button>
-
-                  {scheduleError && (
-                    <div className="schedule-error">
-                      <AlertCircle size={13} />
-                      {scheduleError}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Upcoming list */}
-              <div className="schedule-section" style={{ paddingBottom: '6px' }}>
-                <h2 className="schedule-section-label">Upcoming <span>{schedules.length}</span></h2>
-              </div>
-              <div className="schedule-list">
-                {schedules.length === 0 ? (
-                  <div className="schedule-empty">
-                    <Clock size={32} strokeWidth={1.2} style={{ opacity: 0.3 }} />
-                    <span>No downloads scheduled</span>
-                  </div>
-                ) : (
-                  schedules.map(entry => (
-                    <div className="schedule-row" key={entry.schedule_id}>
-                      <div className="schedule-row-icon">
-                        <Clock size={16} />
-                      </div>
-                      <div className="schedule-row-body">
-                        <div className="schedule-row-name">{extractScheduleName(entry.url)}</div>
-                        <div className="schedule-row-time">{formatScheduleTime(entry.scheduled_time)}</div>
-                      </div>
-                      <span className={`schedule-badge ${entry.repeat}`}>
-                        {entry.repeat === 'once' ? 'Once' : entry.repeat === 'daily' ? 'Daily' : 'Weekly'}
-                      </span>
-                      <button
-                        className="schedule-cancel-btn"
-                        onClick={() => handleCancelSchedule(entry.schedule_id)}
-                        title="Cancel schedule"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            <SchedulePage
+              api={API_BASE}
+              draft={scheduleDraft}
+              setDraft={setScheduleDraft}
+              defaultPath={appSettings?.DOWNLOAD_PATH || "C:/Burst-Downloads/"}
+              browse={handleBrowsePath}
+              schedules={schedules}
+              setSchedules={setSchedules}
+              missed={missedSchedules}
+              setMissed={setMissedSchedules}
+              notify={setToast}
+            />
           )}
 
           {activeTab === 'connections' && (
@@ -3097,7 +2875,7 @@ export default function App() {
       </div>
 
       {toast && (
-        <div style={{ position: 'fixed', bottom: '24px', right: '32px', background: 'var(--text)', color: 'var(--bg)', padding: '8px 16px', borderRadius: '4px', fontSize: '13px', zIndex: 9999, animation: 'slideIn 0.2s ease' }}>
+        <div role="status" className="desktop-toast">
           {toast}
         </div>
       )}
