@@ -1,12 +1,17 @@
 /* Shared desktop pages size themselves against the space beside the sidebar. */
-.connection-menu {
-  position: relative;
+.sidebar-tools {
   margin-top: auto;
-  padding: 8px;
+  padding-block: 6px;
   border-top: 1px solid var(--border);
   font-size: 13px;
   z-index: 60;
 }
+.connection-menu { position: relative; padding-inline: 8px; }
+.connection-menu:has([aria-expanded=true]) { z-index: 1; }
+.connection-trigger span { margin-right: auto; }
+.connection-trigger:has(span) { padding-inline: 10px; }
+.connection-popover.extensions-popover-options { width: 184px; padding: 5px; gap: 2px; }
+.connection-popover .extensions-popover-option { padding: 8px; }
 .connection-trigger {
   display: flex;
   align-items: center;
@@ -103,7 +108,10 @@
   padding-block: 24px 22px;
 }
 
-.desktop-page h1 {
+.downloads-header, .content-area > .top-controls { padding-inline: clamp(16px, 3.4cqi, 36px); }
+.content-area > .top-controls { padding-top: 14px; }
+.desktop-page-header { flex-shrink: 0; min-height: 82px; }
+.desktop-page-header h1 {
   font-size: clamp(23px, 3cqi, 30px);
   font-weight: 700;
   line-height: 1.25;
@@ -436,6 +444,18 @@
 }
 
 .settings-grid h2 { margin-bottom: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .settings-group { interpolate-size: allow-keywords; }
+    .settings-group::details-content {
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: height .24s ease, opacity .18s ease, content-visibility .24s allow-discrete;
+    }
+    .settings-group[open]::details-content { height: auto; opacity: 1; }
+  }
+}
 .settings-group + .settings-group { border-top: 1px solid var(--border); }
 .settings-group summary {
   display: flex;

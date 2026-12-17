@@ -7,7 +7,7 @@ import SchedulePage, { newSchedule } from "./components/SchedulePage";
 import TorrentAddModal, { cleanReleaseTitle } from "./TorrentAddModal";
 import ExtensionsPopover from "./components/ExtensionsPopover";
 import {
-  Wifi, EthernetPort, Smartphone, Activity, Link2, SlidersHorizontal,
+  Wifi, EthernetPort, Smartphone, Link2, SlidersHorizontal,
   AlertTriangle,
   AlertCircle,
   CheckCircle2,
@@ -21,7 +21,7 @@ import {
   History,
   Search,
   FolderOpen,
-  FileText,
+  FolderDown,
   Minus,
   Square,
   Play,
@@ -283,15 +283,15 @@ function PromptModal({ isOpen, title, message, hint, defaultValue, onConfirm, on
   );
 }
 
-function ConnectionsPanel({ selected, inactive, collapsed, toggle, limits, showPrompt, measured }) {
-  const [open, setOpen] = useState(false);
+function SidebarMenu({ label, icon, count, collapsed, menu, setMenu, children }) {
+  const open = menu === label;
   const [pinned, setPinned] = useState(false);
   const root = useRef(null);
   const trigger = useRef(null);
-  const total = selected.length + inactive.length;
+  useEffect(() => { if (!open) setPinned(false); }, [open]);
 
   function close() {
-    setOpen(false);
+    setMenu(current => current === label ? null : current);
     setPinned(false);
   }
 
@@ -316,20 +316,36 @@ function ConnectionsPanel({ selected, inactive, collapsed, toggle, limits, showP
 
   return (
     <div className="connection-menu" ref={root}
-      onMouseEnter={() => setOpen(true)}
+      onMouseEnter={() => setMenu(label)}
       onMouseLeave={() => { if (!pinned && !root.current.contains(document.activeElement)) close(); }}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
-      <button className="connection-trigger" ref={trigger} aria-label={collapsed ? "Connections" : undefined} aria-expanded={open}
-        title="Connections and speed limits"
-        onFocus={event => { if (event.target.matches(":focus-visible")) setOpen(true); }}
+      <button className="connection-trigger" ref={trigger} aria-label={collapsed ? label : undefined} aria-expanded={open}
+        title={collapsed ? label : undefined}
+        onFocus={event => { if (event.target.matches(":focus-visible")) setMenu(label); }}
         onClick={() => {
           if (pinned) close();
-          else { setPinned(true); setOpen(true); }
+          else { setPinned(true); setMenu(label); }
         }}>
-        <SlidersHorizontal size={16} />
-        {!collapsed && <><span>Connections</span><small>{selected.length}/{total}</small><ChevronUp size={14} /></>}
+        {icon}
+        {!collapsed && <><span>{label}</span>{count}<ChevronUp size={14} /></>}
       </button>
-      {open && (
+      {open && children(close)}
+    </div>
+  );
+}
+
+function SidebarTools({ selected, inactive, collapsed, toggle, limits, showPrompt, measured, notify }) {
+  const [menu, setMenu] = useState(null);
+  const props = { menu, setMenu, collapsed };
+  const total = selected.length + inactive.length;
+  return (
+    <div className="sidebar-tools">
+      <SidebarMenu {...props} label="Extensions" icon={<Puzzle size={16} />}>
+        {() => <ExtensionsPopover chromeSvg={CHROME_SVG} firefoxSvg={FIREFOX_SVG} onToast={notify} />}
+      </SidebarMenu>
+      <SidebarMenu {...props} label="Connections" icon={<SlidersHorizontal size={16} />}
+        count={<small>{selected.length}/{total}</small>}>
+        {close => (
         <section className="connection-popover" aria-label="Connections for new downloads">
           <h2>Connections</h2>
           <p>{total ? "For new downloads" : "No connections detected"}</p>
@@ -361,7 +377,8 @@ function ConnectionsPanel({ selected, inactive, collapsed, toggle, limits, showP
             );
           })}
         </section>
-      )}
+        )}
+      </SidebarMenu>
     </div>
   );
 }
@@ -768,13 +785,6 @@ function DownloadCard({ jid, status, availableInterfaces, onToggle, onCancel, on
 export default function App() {
   const [activeTab, setActiveTab] = useState("active");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isExtensionsOpen, setIsExtensionsOpen] = useState(false);
-  const extensionsTriggerRef = useRef(null);
-
-  useEffect(() => {
-    setIsExtensionsOpen(false);
-  }, [activeTab]);
-
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem("burst_theme_mode") || "dark");
   const isDarkMode = themeMode === "dark" || (themeMode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
@@ -857,6 +867,7 @@ export default function App() {
   const handlePickTorrentFile = async () => {
     try {
       const resp = await fetch(`${API_BASE}/select-torrent-file`);
+      if (!resp.ok) throw new Error("Torrent picker unavailable");
       const data = await resp.json();
       if (data?.path) {
         const cleanPath = cleanInputPath(data.path);
@@ -1790,10 +1801,6 @@ export default function App() {
 
   const nextAdapters = interfaces.filter(i => !selectedIps.length || selectedIps.includes(i.ip_address));
   const inactiveAdapters = interfaces.filter(iface => !nextAdapters.includes(iface));
-  const liveRate = activeJobs.reduce((rate, id) => {
-    const item = jobStatuses[id];
-    return rate + (item?.status === 'downloading' ? Number(item.speed_combined || 0) / 1048576 : 0);
-  }, 0);
   const toggleAdapter = ip => {
     if (nextAdapters.length === 1 && nextAdapters[0].ip_address === ip) {
       setToast("Keep at least one connection selected for new downloads.");
@@ -2012,20 +2019,9 @@ export default function App() {
             <button className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')} title="Settings">
               <Settings size={16} /> {!isSidebarCollapsed && "Settings"}
             </button>
-            <button
-              ref={extensionsTriggerRef}
-              type="button"
-              className={`nav-item ${isExtensionsOpen ? 'active' : ''}`}
-              onClick={() => setIsExtensionsOpen(prev => !prev)}
-              title="Get the Chrome or Firefox extension"
-              aria-expanded={isExtensionsOpen}
-              aria-haspopup="dialog"
-            >
-              <Puzzle size={16} /> {!isSidebarCollapsed && "Extensions"}
-            </button>
           </div>
 
-          <ConnectionsPanel
+          <SidebarTools notify={setToast}
             selected={nextAdapters} inactive={inactiveAdapters} collapsed={isSidebarCollapsed}
             toggle={toggleAdapter} limits={bandwidthLimits} showPrompt={setPromptData}
             measured={renderedInterfaces}
@@ -2218,27 +2214,7 @@ export default function App() {
               ) : (
                 /* NORMAL ACTIVE VIEW */
                 <>
-                  <header className="queue-heading">
-                    <svg className="horizon" viewBox="0 0 680 126" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="dawn" x2="0" y2="1"><stop stopColor="#ff9562"/><stop offset="1" stopColor="#ffeabd"/></linearGradient>
-                      </defs>
-                      <circle cx="375" cy="76" r="45" fill="url(#dawn)"/>
-                      <g className="sky-birds" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                        <path d="M262 48q6-1 10 4 4-5 10-6m10-10q5 0 8 3 3-4 8-4m16 21q4-1 7 2 2-3 6-4"/>
-                      </g>
-                      <path fill="#c3b1ac" d="M0 98L95 63 150 82 203 62 288 88 344 69 412 93 515 45 605 83 680 52V126H0Z"/>
-                      <path fill="#90a9bd" d="M0 63L108 88 199 67 319 108 407 87 460 93 589 48 680 76V126H0Z"/>
-                      <path fill="#55768e" d="M0 65Q92 67 190 99L260 92 407 118 506 97 579 86 680 57V126H0Z"/>
-                      <path fill="#284660" d="M0 75L127 93 235 118 396 126 487 114 570 104 680 74V126H0Z"/>
-                    </svg>
-                    <div><h1>Downloads</h1>
-                      <span>{activeJobs.length ? activeJobs.length + " in queue" : "Queue empty"}</span>
-                    </div>
-                    <div className="transfer-rate" title="Combined download speed">
-                      <Activity size={17}/><strong>{formatSpeed(liveRate)}</strong>
-                    </div>
-                  </header>
+                  <header className="desktop-page-header downloads-header"><h1>Downloads</h1></header>
                   <div className="top-controls">
                     <div className="input-group" style={{ position: 'relative' }}>
                       <input
@@ -2267,7 +2243,7 @@ export default function App() {
                         title="Open .torrent file"
                         onClick={handlePickTorrentFile}
                       >
-                        <FileText size={18} />
+                        <FolderDown size={18} />
                       </button>
                       <button
                         className="btn-primary"
@@ -2364,12 +2340,11 @@ export default function App() {
                     {activeJobs.length > 0 && <div className="section-label">Active Downloads</div>}
                     {activeJobs.length === 0 && (
                       <div className="empty-state slide-in" style={{ padding: '40px 20px' }}>
-                        <div className="drop-mark" aria-hidden="true"><Download size={28} strokeWidth={1.7}/></div>
                         <h3>Drop a torrent here</h3>
                         <p>Or send a download from your browser.</p>
                         <div className="queue-shortcuts">
                           <button onClick={()=>document.querySelector(".url-input")?.focus()}><Link2 size={15}/>Enter a link</button>
-                          <button onClick={handlePickTorrentFile}><FileText size={15}/>Open torrent</button>
+                          <button onClick={handlePickTorrentFile}><FolderDown size={15}/>Open torrent</button>
                         </div>
                       </div>
                     )}
@@ -2453,11 +2428,11 @@ export default function App() {
 
 
           {activeTab === 'history' && (
-            <div className="content-body">
-              <div className="history-header">
-                <div className="section-label">History</div>
-                <button onClick={clearHistory} className="clear-btn">Clear History</button>
-              </div>
+            <div className="desktop-page history-page">
+              <header className="desktop-page-header">
+                <h1>History</h1>
+                {history.length > 0 && <button onClick={clearHistory} className="clear-btn">Clear History</button>}
+              </header>
               {history.length === 0 && (
                 <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)', fontSize: '13px' }}>
                   No completed downloads yet.
@@ -2713,14 +2688,7 @@ export default function App() {
         onBrowsePath={handleBrowsePath}
       />
 
-      <ExtensionsPopover
-        isOpen={isExtensionsOpen}
-        onClose={() => setIsExtensionsOpen(false)}
-        triggerRef={extensionsTriggerRef}
-        chromeSvg={CHROME_SVG}
-        firefoxSvg={FIREFOX_SVG}
-        onToast={setToast}
-      />
+
     </div>
   );
 }
