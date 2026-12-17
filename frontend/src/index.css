@@ -21,7 +21,7 @@
   --accent-text: #191108;
   --accent-label: var(--text);
   --focus-ring: var(--text);
-  --chip-off: #fff;
+  --chip-off: #e9e9eb;
 
 
   --success: #16a34a;
@@ -52,7 +52,7 @@
   --accent-dim: color-mix(in srgb, var(--accent) 15%, transparent);
   --accent-label: var(--accent);
   --focus-ring: var(--text);
-  --chip-off: #292929;
+  --chip-off: #39393d;
   color-scheme: dark;
 
   --success: #4ade80;
