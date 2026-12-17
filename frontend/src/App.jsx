@@ -1,3 +1,4 @@
+import SettingsPage from "./components/SettingsPage";
 import Updates from "./components/Updates";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import SpeedTrace from "./components/SpeedTrace";
@@ -278,16 +279,6 @@ function PromptModal({ isOpen, title, message, hint, defaultValue, onConfirm, on
         </div>
       </div>
     </div>
-  );
-}
-
-function InfoTooltip({ text }) {
-  return (
-    <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', marginLeft: '4px' }}
-      className="info-tooltip-wrap">
-      <span className="info-tooltip-icon">ℹ</span>
-      <span className="info-tooltip-box">{text}</span>
-    </span>
   );
 }
 
@@ -2646,230 +2637,15 @@ export default function App() {
           )}
 
           {activeTab === 'settings' && (
-            <div className="content-body">
-              <div className="settings-header">
-                <div className="section-label">Settings</div>
-                <div className="settings-actions">
-                  <button className="clear-btn" onClick={() => {
-                    fetch(`${API_BASE}/settings/reset`, { method: "POST" }).then(r => r.json()).then(d => {
-                      setAppSettings(d.settings);
-                      setToast("Settings reset to defaults.");
-                    }).catch(() => { });
-                  }}>Reset Defaults</button>
-                  <button className="btn-primary-small" onClick={() => {
-                    fetch(`${API_BASE}/settings`, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ settings: appSettings })
-                    }).then(() => setToast("Settings saved.")).catch(() => { });
-                  }}>Save Settings</button>
-                </div>
-              </div>
-              {!appSettings ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Loading settings...</div>
-              ) : (
-                <div className="settings-grid">
-                  <div className="settings-section-title">General</div>
-
-                  {/* DEFAULT DOWNLOAD PATH */}
-                  <label className="setting-row">
-                    <span>Default Download Path</span>
-                    <div className="setting-input-wrap">
-                      <input
-                        type="text"
-                        style={{ width: '240px' }}
-                        value={appSettings?.DOWNLOAD_PATH || "C:/Burst-Downloads"}
-                        onChange={(e) => {
-                          setAppSettings({ ...appSettings, DOWNLOAD_PATH: e.target.value });
-                        }}
-                      />
-                      <button className="btn-small" onClick={() => handleBrowsePath(p => {
-                        setAppSettings({ ...appSettings, DOWNLOAD_PATH: p });
-                        setToast("Path selected. Remember to Save Settings.");
-                      })}>Browse</button>
-                    </div>
-                  </label>
-                  <label className="setting-row">
-                    <span>Theme Mode</span>
-                    <div className="setting-input-wrap">
-                      <select
-                        value={themeMode}
-                        onChange={(e) => {
-                          const newMode = e.target.value;
-                          setThemeMode(newMode);
-                          setAppSettings(prev => ({ ...prev, THEME_MODE: newMode }));
-                          // Auto-save theme preference to backend instantly
-                          fetch(`${API_BASE}/settings`, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ settings: { ...appSettings, THEME_MODE: newMode } })
-                          }).catch(() => {});
-                        }}
-                        style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', padding: '4px', borderRadius: '4px' }}
-                      >
-                        <option value="dark">Always Dark</option>
-                        <option value="light">Always Light</option>
-                        <option value="system">System Preference</option>
-                      </select>
-                    </div>
-                  </label>
-
-                  {/* START ON BOOT TOGGLE — 3rd item */}
-                  <label className="setting-row">
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      Start Burst on Boot
-                      <InfoTooltip text="Burst runs silently in the background on startup" />
-                    </span>
-                    <div className="setting-input-wrap">
-                      <div
-                        onClick={() => setAppSettings(prev => ({ ...prev, START_ON_BOOT: !prev.START_ON_BOOT }))}
-                        style={{
-                          width: '40px', height: '22px', borderRadius: '11px', cursor: 'pointer',
-                          background: appSettings?.START_ON_BOOT ? 'var(--accent)' : 'var(--border)',
-                          position: 'relative', transition: 'background 0.2s', flexShrink: 0
-                        }}
-                      >
-                        <div style={{
-                          position: 'absolute', top: '3px',
-                          left: appSettings?.START_ON_BOOT ? '21px' : '3px',
-                          width: '16px', height: '16px', borderRadius: '50%',
-                          background: '#fff', transition: 'left 0.2s',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.3)'
-                        }} />
-                      </div>
-                    </div>
-                  </label>
-
-                  {/* CLIPBOARD MONITOR TOGGLE */}
-                  <label className="setting-row">
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      Clipboard Monitor
-                      <InfoTooltip text="Auto-detect URLs copied to clipboard" />
-                    </span>
-                    <div className="setting-input-wrap" style={{ flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                      <div
-                        onClick={async () => {
-                          const newVal = !appSettings?.CLIPBOARD_MONITOR_ENABLED;
-                          setAppSettings(prev => ({ ...prev, CLIPBOARD_MONITOR_ENABLED: newVal }));
-                          const resp = await fetch(`${API_BASE}/settings/clipboard-monitor?enabled=${newVal}`, {
-                            method: 'POST'
-                          });
-                          const data = await resp.json();
-                          if (!data.supported && data.reason !== "pywin32_not_installed") {
-                            setToast("Clipboard monitor is Windows-only");
-                            setAppSettings(prev => ({ ...prev, CLIPBOARD_MONITOR_ENABLED: false }));
-                          } else if (data.reason === "pywin32_not_installed") {
-                            setAppSettings(prev => ({
-                              ...prev,
-                              CLIPBOARD_MONITOR_ENABLED: newVal,
-                              CLIPBOARD_MONITOR_REASON: "pywin32_not_installed"
-                            }));
-                          } else {
-                            setAppSettings(prev => ({
-                              ...prev,
-                              CLIPBOARD_MONITOR_ENABLED: newVal,
-                              CLIPBOARD_MONITOR_REASON: null
-                            }));
-                          }
-                        }}
-                        style={{
-                          width: '40px', height: '22px', borderRadius: '11px', cursor: 'pointer',
-                          background: appSettings?.CLIPBOARD_MONITOR_ENABLED ? 'var(--accent)' : 'var(--border)',
-                          position: 'relative', transition: 'background 0.2s', flexShrink: 0
-                        }}
-                      >
-                        <div style={{
-                          position: 'absolute', top: '3px',
-                          left: appSettings?.CLIPBOARD_MONITOR_ENABLED ? '21px' : '3px',
-                          width: '16px', height: '16px', borderRadius: '50%',
-                          background: '#fff', transition: 'left 0.2s',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.3)'
-                        }} />
-                      </div>
-                      {appSettings?.CLIPBOARD_MONITOR_REASON === "pywin32_not_installed" && (
-                        <span style={{ fontSize: '10px', color: 'var(--warning, #eab308)', display: 'block', marginTop: '4px', textAlign: 'right' }}>
-                          Run pip install pywin32 then restart Burst
-                        </span>
-                      )}
-                    </div>
-                  </label>
-
-                  <div className="settings-section-title">Chunking</div>
-                  {[
-                    { key: "BASE_CHUNK_SIZE", label: "Chunk size", unit: "MB", divisor: 1048576, step: 1, info: "Default size of each download chunk per interface. Larger = fewer requests, better for fast stable links. Smaller = more adaptive on unstable connections." },
-                    { key: "MIN_CHUNK_SIZE", label: "Min chunk", unit: "KB", divisor: 1024, step: 64, info: "Floor chunk size. High-latency interfaces get smaller chunks so they don't hold up the download if they fall behind." },
-                    { key: "MAX_CHUNK_SIZE", label: "Max chunk", unit: "MB", divisor: 1048576, step: 1, info: "Ceiling chunk size. Prevents any single chunk from being so large that a slow interface causes a bottleneck." },
-                  ].map(({ key, label, unit, divisor, step, info }) => {
-                    const displayVal = Math.round((appSettings[key] ?? 0) / divisor * 100) / 100;
-                    return (
-                      <label key={key} className="setting-row">
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          {label}
-                          <InfoTooltip text={info} />
-                        </span>
-                        <div className="setting-input-wrap">
-                          <input type="number" value={displayVal} step={step} min={0} onChange={(e) => {
-                            const raw = Number(e.target.value) * divisor;
-                            setAppSettings(prev => ({ ...prev, [key]: raw }));
-                          }} />
-                          <span className="setting-unit">{unit}</span>
-                        </div>
-                      </label>
-                    );
-                  })}
-
-                  <div className="settings-section-title">Rebalancing</div>
-                  {[
-                    { key: "WEIGHT_REBALANCE_INTERVAL_SECONDS", label: "Rebalance interval", unit: "sec", divisor: 1, step: 1, info: "How often Burst recalculates bandwidth weights across interfaces based on live speed measurements." },
-                    { key: "MIN_INTERFACE_SPEED_THRESHOLD", label: "Min speed threshold", unit: "KB/s", divisor: 1 / 1024, step: 10, info: "If an interface falls below this speed for longer than the grace period, it gets paused and its chunks redistributed." },
-                    { key: "SLOW_INTERFACE_GRACE_PERIOD", label: "Slow grace period", unit: "sec", divisor: 1, step: 1, info: "How long an interface is allowed to stay below the min speed threshold before being paused. Prevents false positives on brief congestion." },
-                  ].map(({ key, label, unit, divisor, step, info }) => {
-                    const displayVal = Math.round((appSettings[key] ?? 0) / divisor * 100) / 100;
-                    return (
-                      <label key={key} className="setting-row">
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          {label}
-                          <InfoTooltip text={info} />
-                        </span>
-                        <div className="setting-input-wrap">
-                          <input type="number" value={displayVal} step={step} min={0} onChange={(e) => {
-                            const raw = Number(e.target.value) * divisor;
-                            setAppSettings(prev => ({ ...prev, [key]: raw }));
-                          }} />
-                          <span className="setting-unit">{unit}</span>
-                        </div>
-                      </label>
-                    );
-                  })}
-
-                  <div className="settings-section-title">Network Recovery</div>
-                  {[
-                    { key: "SINGLE_INTERFACE_RECONNECT_TIMEOUT", label: "Reconnect timeout", unit: "sec (0 = infinite)", divisor: 1, step: 30, info: "How long Burst waits to reconnect when network drops before marking download failed. Set to 0 for infinite/unlimited wait." },
-                  ].map(({ key, label, unit, divisor, step, info }) => {
-                    const displayVal = Math.round((appSettings[key] ?? 180) / divisor * 100) / 100;
-                    return (
-                      <label key={key} className="setting-row">
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          {label}
-                          <InfoTooltip text={info} />
-                        </span>
-                        <div className="setting-input-wrap">
-                          <input type="number" value={displayVal} step={step} min={0} onChange={(e) => {
-                            const raw = Number(e.target.value) * divisor;
-                            setAppSettings(prev => ({ ...prev, [key]: raw }));
-                          }} />
-                          <span className="setting-unit" style={{ whiteSpace: 'nowrap' }}>{unit}</span>
-                        </div>
-                      </label>
-                    );
-                  })}
-
-                  <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '24px', textAlign: 'center' }}>
-                    Burst {__BURST_VERSION__} · Rust
-                  </div>
-                </div>
-              )}
-            </div>
+            <SettingsPage
+              api={API_BASE}
+              settings={appSettings}
+              setSettings={setAppSettings}
+              theme={themeMode}
+              setTheme={setThemeMode}
+              browse={handleBrowsePath}
+              notify={setToast}
+            />
           )}
         </main>
       </div>

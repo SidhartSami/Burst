@@ -1023,21 +1023,6 @@ input[type=number] {
   gap: 12px;
 }
 
-.settings-grid {
-  display: grid;
-  gap: 12px;
-  max-width: 600px;
-}
-
-.setting-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-
 .sidebar-footer {
   padding: 16px;
   border-top: 1px solid var(--border);
@@ -1047,17 +1032,6 @@ input[type=number] {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.setting-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.setting-input-wrap input {
-  width: 80px;
 }
 
 .interface-hint-bar {
@@ -1226,30 +1200,6 @@ input[type=number] {
 
 .onboarding-start-btn:hover {
   background: var(--accent-hover);
-}
-
-.setting-input-wrap input {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-}
-
-.setting-unit {
-  font-size: 12px;
-  color: var(--text-muted);
-  min-width: 40px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.settings-section-title {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 24px 0 12px;
-  color: var(--text);
 }
 
 .theme-toggle {
@@ -1422,23 +1372,6 @@ input[type=number] {
   margin-bottom: 0;
 }
 
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.settings-header .section-label {
-  flex: 1;
-  margin-bottom: 0;
-}
-
-.settings-actions {
-  display: flex;
-  gap: 12px;
-}
-
 .btn-primary-small {
   background: var(--accent);
   color: white;
@@ -1617,23 +1550,6 @@ input[type=number] {
   margin-bottom: 0;
 }
 
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.settings-header .section-label {
-  flex: 1;
-  margin-bottom: 0;
-}
-
-.settings-actions {
-  display: flex;
-  gap: 12px;
-}
-
 .btn-primary-small {
   background: var(--accent);
   color: white;
@@ -1729,75 +1645,6 @@ input[type=number] {
   margin-top: -10px;
   margin-bottom: 20px;
   line-height: 1.5;
-}
-
-/* ── Info Tooltip ──────────────────────────────────────────── */
-.info-tooltip-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-left: 4px;
-  cursor: default;
-}
-
-.info-tooltip-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  opacity: 0.7;
-  transition: opacity 0.15s, border-color 0.15s;
-  user-select: none;
-}
-
-.info-tooltip-wrap:hover .info-tooltip-icon {
-  opacity: 1;
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.info-tooltip-box {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 220px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-muted);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  white-space: normal;
-  word-break: break-word;
-  z-index: 9999;
-  pointer-events: none;
-}
-
-/* keep the box on screen when near left edge */
-.info-tooltip-box::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 5px solid transparent;
-  border-top-color: var(--border);
-}
-
-.info-tooltip-wrap:hover .info-tooltip-box {
-  display: block;
 }
 
 /* Batch scan overrides and chips */
