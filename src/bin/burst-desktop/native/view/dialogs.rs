@@ -37,7 +37,7 @@ fn browsers(p: Palette, onboarding: bool) -> El {
     }
     buttons
 }
-fn welcome(s: &State, p: Palette) -> El {
+fn welcome(s: &State, p: Palette, compact: bool) -> El {
     let first = s.dialog == Dialog::Welcome;
     let title = if first {
         "Welcome to Burst"
@@ -53,9 +53,21 @@ fn welcome(s: &State, p: Palette) -> El {
         .w(480.)
         .max_w_full()
         .gap(16.)
-        .child(logo(120.).self_center().mb(24.))
-        .child(label(title, 32., 800., p.ink).wrap().self_center())
-        .child(label(copy, 16., 400., p.muted).wrap().mb(24.));
+        .child(
+            logo(if compact { 64. } else { 120. })
+                .self_center()
+                .mb(if compact { 0. } else { 24. }),
+        )
+        .child(
+            label(title, if compact { 24. } else { 32. }, 800., p.ink)
+                .wrap()
+                .self_center(),
+        )
+        .child(
+            label(copy, 16., 400., p.muted)
+                .wrap()
+                .mb(if compact { 4. } else { 24. }),
+        );
     if first {
         content = content.child(
             button("get-started", "Get Started →", true, p)
@@ -243,13 +255,16 @@ fn torrent(s: &State, id: &str, p: Palette) -> El {
         );
     }
     let mut list = scroll("torrent-files").gap(4.);
-    let files = super::list(job, "files");
+    let files = job["files"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
     if files.is_empty() {
         list = list.child(label("Fetching metadata…", 14., 500., p.muted));
     }
     let mut groups = HashSet::new();
     for file in files {
-        let name = val(&file, "path");
+        let name = val(file, "path");
         if let Some((group, _)) = name.rsplit_once('/')
             && groups.insert(group.to_owned())
         {
@@ -291,7 +306,7 @@ fn torrent(s: &State, id: &str, p: Palette) -> El {
                         .child(label(&name, 13., 400., p.ink).truncate_middle().grow(1.))
                         .on_press(choose(if priority > 0 { 0 } else { 4 })),
                 )
-                .child(label(bytes(number(&file, "size")), 12., 400., p.muted))
+                .child(label(bytes(number(file, "size")), 12., 400., p.muted))
                 .child(
                     button("priority", &format!("Priority {priority}"), false, p)
                         .h(28.)
@@ -320,10 +335,10 @@ fn torrent(s: &State, id: &str, p: Palette) -> El {
     }
     root.child(options).child(list).child(footer)
 }
-pub(super) fn overlay(s: &State, p: Palette) -> El {
+pub(super) fn overlay(s: &State, p: Palette, compact: bool) -> El {
     let (title, body) =
         match &s.dialog {
-            Dialog::Welcome | Dialog::Extensions => return welcome(s, p),
+            Dialog::Welcome | Dialog::Extensions => return welcome(s, p, compact),
             Dialog::Browsers => ("Extensions", browsers(p, false)),
             Dialog::Connections => ("Connections", connections(s, p)),
             Dialog::Batch => ("Batch download", batch(s, p)),

@@ -44,6 +44,7 @@ struct Backend {
     engine: jobs::App,
     runtime: Handle,
     window: AppHandle<State>,
+    selected_torrent: std::sync::Arc<std::sync::Mutex<Option<String>>>,
 }
 
 #[derive(Default)]
@@ -135,6 +136,7 @@ pub(super) fn run(runtime: &Runtime) -> Result<(), Error> {
     let backend = Backend {
         engine: engine.clone(),
         window: window.clone(),
+        selected_torrent: Default::default(),
         runtime: runtime.handle().clone(),
     };
     let events = engine.events.subscribe();
@@ -168,6 +170,21 @@ pub(super) fn run(runtime: &Runtime) -> Result<(), Error> {
     app.run();
     engine.shutdown.notify_one();
     runtime.block_on(server)??
+}
+
+// A torrent can contain thousands of paths. Copy them only while selecting
+// files. Private engine state and request metadata stay on the worker.
+fn snapshot(job: &Value, selected: Option<&str>) -> Value {
+    let include_files =
+        job["wait_for_selection"] == true || selected.is_some_and(|id| job["job_id"] == id);
+    Value::Object(
+        job.as_object()
+            .expect("job object")
+            .iter()
+            .filter(|(key, _)| !key.starts_with('_') && (key.as_str() != "files" || include_files))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
+    )
 }
 
 impl Backend {
@@ -231,17 +248,25 @@ impl Backend {
             }
             let mut snapshots = Vec::new();
             let handles: Vec<_> = self.engine.jobs.lock().unwrap().values().cloned().collect();
+            let selected = self.selected_torrent.lock().unwrap().clone();
             for job in handles {
                 let j = job.lock().unwrap();
                 if !jobs::terminal(&j) {
-                    snapshots.push(j.clone());
+                    snapshots.push(snapshot(&j, selected.as_deref()));
                 }
             }
             {
                 active = !snapshots.is_empty();
                 snapshots
                     .sort_by(|a, b| number(a, "started_at").total_cmp(&number(b, "started_at")));
-                self.window.update(move |s, _| s.refresh(snapshots));
+                let selection = self.selected_torrent.clone();
+                self.window.update(move |s, _| {
+                    s.refresh(snapshots);
+                    *selection.lock().unwrap() = match &s.dialog {
+                        Dialog::Torrent(id) => Some(id.clone()),
+                        _ => None,
+                    };
+                });
             }
         }
     }

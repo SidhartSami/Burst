@@ -106,7 +106,7 @@ fn icon(name: &str, c: Color) -> El {
     canvas(
         Shape::new()
             .view_box(24., 24.)
-            .stroke_svg(path, 1.9, LineCap::Round, c),
+            .stroke_svg(path, 1.45, LineCap::Round, c),
     )
     .size(16., 16.)
 }
@@ -155,7 +155,9 @@ fn field(s: &State, key: &str, hint: &str, p: Palette) -> El {
         .placeholder(hint.to_owned(), p.muted)
         .color(p.ink)
         .h(40.)
-        .px(15.)
+        .single_line()
+        .py(if key == "path" { 8. } else { 12. })
+        .px(16.)
         .radius(12.)
         .border(1., p.line)
         .focus_border(p.orange)
@@ -218,7 +220,7 @@ fn titlebar(p: Palette) -> El {
                 .w(48.)
                 .on_press(|s: &mut State| s.collapsed = !s.collapsed),
         )
-        .child(logo(18.).ml(6.))
+        .child(logo(18.).ml(4.))
         .child(label("Burst", 16., 800., p.ink).ml(6.))
         .child(flex())
         .child(
@@ -370,7 +372,7 @@ fn active(s: &State, p: Palette) -> El {
                         .border(0., p.panel),
                 ),
         );
-    let mut list = scroll("queue").px(32.).py(24.).gap(16.);
+    let mut list = scroll("queue").px(32.).py(27.).gap(16.);
     if s.jobs.is_empty() {
         list = list.child(
             col()
@@ -485,10 +487,10 @@ pub(super) fn render(s: &State, cx: &mut Cx<State>) -> El {
             .child(page),
     );
     if s.dialog != Dialog::None {
-        root = root.child(dialogs::overlay(s, p));
+        root = root.child(dialogs::overlay(s, p, cx.window_height() < 570.));
     }
     let paste = s.notice.is_empty() && !s.paste.is_empty();
-    if paste || !s.notice.is_empty() {
+    if s.dialog == Dialog::None && (paste || !s.notice.is_empty()) {
         let mut bar = row()
             .absolute(16., 42.)
             .h(42.)

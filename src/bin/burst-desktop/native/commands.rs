@@ -147,8 +147,12 @@ impl State {
         }
     }
     pub(super) fn refresh(&mut self, snapshots: Vec<Value>) {
+        let live: HashSet<_> = snapshots
+            .iter()
+            .filter_map(|j| j["job_id"].as_str())
+            .collect();
         for old in &self.jobs {
-            if snapshots.iter().all(|j| j["job_id"] != old["job_id"]) {
+            if !live.contains(old["job_id"].as_str().unwrap_or_default()) {
                 let id = val(old, "job_id");
                 self.expanded.remove(&id);
                 self.traces.remove(&id);
@@ -209,6 +213,10 @@ impl State {
         if path == "/url-type" {
             query.insert("url".into(), val(&body, "url"));
         }
+        // Immediate appearance/startup changes must not discard unsaved fields.
+        let quick_setting = path == "/settings"
+            && method == "POST"
+            && body["settings"].get("DOWNLOAD_PATH").is_none();
         let url = val(&body, "url");
         b.runtime.spawn(async move {
             let result = api::dispatch(&b.engine, method, &path, &query, body)
@@ -220,6 +228,7 @@ impl State {
                     return;
                 }
                 match result {
+                    Ok(mut v) if quick_setting => s.settings = v["settings"].take(),
                     Ok(v) => s.response(&path, v),
                     Err(_) if path == "/url-type" => s.start(),
                     Err(_) if path == "/updates" && method == "GET" => {}

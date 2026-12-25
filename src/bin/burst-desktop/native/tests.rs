@@ -136,6 +136,7 @@ fn download_from_native_input_through_engine_and_verify_history() {
         engine: engine.clone(),
         runtime: runtime.handle().clone(),
         window: app.handle(),
+        selected_torrent: Default::default(),
     };
     let mut ui = app.headless_runtime((1150., 760.), Env::new(true, 1.));
     ui.state.backend = Some(backend);
@@ -160,5 +161,24 @@ fn download_from_native_input_through_engine_and_verify_history() {
     click(&mut ui, "confirm");
     wait_for(&mut ui, |s| s.history.is_empty());
     assert!(directory.path().join("sample.bin").is_file());
+    click(&mut ui, "Settings");
+    wait_for(&mut ui, |s| s.pending.is_empty());
+    ui.state.set("default_path", "unsaved");
+    click(&mut ui, "light");
+    wait_for(&mut ui, |s| s.pending.is_empty());
+    assert_eq!(ui.state.settings["THEME_MODE"], "light");
+    assert_eq!(ui.state.field("default_path"), "unsaved");
     server.abort();
+}
+
+#[test]
+fn snapshots_skip_unopened_torrent_lists() {
+    let mut item = json!({"job_id":"a","files":[{"path":"one"}],"_private":true,"progress":0.5});
+    let summary = snapshot(&item, Some("b"));
+    assert!(summary.get("files").is_none());
+    assert!(summary.get("_private").is_none());
+    assert_eq!(summary["progress"], 0.5);
+    assert_eq!(snapshot(&item, Some("a"))["files"], item["files"]);
+    item["wait_for_selection"] = true.into();
+    assert_eq!(snapshot(&item, None)["files"], item["files"]);
 }

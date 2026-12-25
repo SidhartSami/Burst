@@ -20,13 +20,23 @@ fn toggle(set: &mut HashSet<String>, key: &str) {
 fn op(id: &str, action: &'static str, glyph: &str, p: Palette) -> El {
     let path = format!("/download/{id}/{action}");
     let id = id.to_owned();
-    tool(action, action, glyph, p).on_press(move |s: &mut State| {
-        if action == "cancel" {
-            s.dialog = Dialog::Confirm("Cancel download".into(), id.clone())
-        } else {
-            s.post(&path, json!({}));
-        }
-    })
+    tool(action, action, glyph, p)
+        .size(25., 25.)
+        .on_press(move |s: &mut State| {
+            if action == "cancel" {
+                s.dialog = Dialog::Confirm("Cancel download".into(), id.clone())
+            } else {
+                s.post(&path, json!({}));
+            }
+        })
+}
+fn trace_color(index: usize, p: Palette) -> Color {
+    [
+        p.orange,
+        Color::srgb(0x269fe7),
+        Color::srgb(0x16b69d),
+        Color::srgb(0x9970d4),
+    ][index % 4]
 }
 fn chart(s: &State, id: &str, ips: &[Value], p: Palette) -> El {
     let Some(samples) = s.traces.get(id) else {
@@ -43,21 +53,14 @@ fn chart(s: &State, id: &str, ips: &[Value], p: Palette) -> El {
         for (i, sample) in samples.iter().enumerate() {
             let speed = sample.iter().find(|(k, _)| ip == k).map_or(0., |(_, n)| *n);
             let x = (60 - samples.len() + i + 1) * 10;
-            path += &format!(" L{x} {:.2}", 47. - speed / peak * 44.);
+            path += &format!(" L{x} {:.2}", 47. - speed / peak * 36.);
         }
-        shape = shape.stroke_svg(
-            &path,
-            1.4,
-            LineCap::Round,
-            [
-                Color::srgb(0x269fe7),
-                p.orange,
-                Color::srgb(0x16b69d),
-                Color::srgb(0x9970d4),
-            ][index % 4],
-        );
+        let color = trace_color(index, p);
+        shape = shape
+            .fill_svg(&format!("{path} L600 47 Z"), color.alpha(0.075))
+            .stroke_svg(&path, 1.35, LineCap::Round, color);
     }
-    canvas(shape).w_full().h(48.)
+    canvas(shape).w_full().h(48.).mb(15.)
 }
 pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
     let id = val(j, "job_id");
@@ -94,6 +97,9 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
         top = top.child(
             button("files", "Files", false, p).on_press(move |s: &mut State| {
                 s.set("torrent_path", &dest);
+                if let Some(b) = &s.backend {
+                    *b.selected_torrent.lock().unwrap() = Some(job.clone());
+                }
                 s.dialog = Dialog::Torrent(job.clone());
             }),
         );
@@ -124,7 +130,7 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
         };
         let name = val(iface, "name");
         let title = if on {
-            format!("●  {name}  {speed:.1} MB/s")
+            format!("{name}  {speed:.1} MB/s")
         } else {
             format!("+ {name}")
         };
@@ -133,6 +139,11 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
             if on { "remove" } else { "add" }
         );
         let c = if on { p.orange } else { p.muted };
+        let dot = ips
+            .iter()
+            .position(|value| value == &ip)
+            .map(|i| el().size(6., 6.).radius(3.).fill(trace_color(i, p)))
+            .unwrap_or_else(el);
         chips = chips.child(
             click(&ip, &title)
                 .h(26.)
@@ -141,6 +152,8 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
                 .shrink()
                 .border(1., c)
                 .fill(c.alpha(0.1))
+                .gap(5.)
+                .child(dot)
                 .child(label(title, 11., 500., c).truncate())
                 .on_press(move |s: &mut State| s.post(&path, json!({"interface_ip":ip}))),
         );
@@ -153,12 +166,13 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
             if expanded { "up" } else { "down" },
             p,
         )
+        .size(25., 25.)
         .on_press(move |s: &mut State| toggle(&mut s.expanded, &key)),
     );
     let mut card = panel(p)
         .key(id.clone())
-        .padding(16.)
-        .gap(10.)
+        .padding(17.)
+        .gap(11.)
         .child(top)
         .child(chips);
     if expanded {
