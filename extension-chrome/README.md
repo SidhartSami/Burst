@@ -19,14 +19,14 @@ Magnet link / .torrent download
         ↓
 Browser Extension (background.js)
         ↓  chrome.runtime.sendNativeMessage()
-Native Host (native_host.bat → native_host.py)
+Rust native messaging host (native_host)
         ↓  HTTP POST
-Burst FastAPI (localhost:59284)
+Burst desktop API (127.0.0.1:59284)
         ↓
 Download engine (bandwidth bonded)
 ```
 
-No localhost URLs are exposed to the browser. All communication goes through the browser's secure native messaging pipe.
+The extension uses native messaging for download requests. It contacts the local desktop API directly to check connectivity and show the window.
 
 ## Requirements
 

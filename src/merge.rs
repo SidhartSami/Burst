@@ -26,7 +26,7 @@ impl Merge {
             .unwrap_or(std::path::Path::new("."));
         std::fs::create_dir_all(dir)?;
         let mut total = 0u64;
-        let mut sizes = Vec::new();
+        let mut sizes = Vec::with_capacity(self.chunk_paths.len());
         for (i, path) in self.chunk_paths.iter().enumerate() {
             let size = path.metadata()?.len();
             if (size == 0 && self.expected_size > 0)

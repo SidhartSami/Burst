@@ -24,18 +24,17 @@ use tempfile::NamedTempFile;
 
 fn check(job: &Job) -> Result<(), Error> {
     loop {
-        if job.lock().unwrap()["_closing"] == true {
+        let state = job.lock().unwrap();
+        if state["_closing"] == true {
             return Err("Shutdown".into());
         }
-        let status = job.lock().unwrap()["status"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
-        match status.as_str() {
-            "paused" => thread::sleep(Duration::from_millis(100)),
-            "cancelled" => return Err("Cancelled".into()),
+        match state["status"].as_str() {
+            Some("paused") => {}
+            Some("cancelled") => return Err("Cancelled".into()),
             _ => return Ok(()),
         }
+        drop(state);
+        thread::sleep(Duration::from_millis(100));
     }
 }
 fn ips(job: &Job) -> Vec<String> {
@@ -75,6 +74,8 @@ fn client(ip: &str, timeout: u64) -> Result<Client, Error> {
         .timeout(Duration::from_secs(timeout.max(1)))
         .build()?)
 }
+const COPY_BUFFER_SIZE: usize = 64 * 1024;
+
 fn copy(
     job: &Job,
     ip: &str,
@@ -82,12 +83,12 @@ fn copy(
     output: &mut NamedTempFile,
     length: Option<u64>,
     stream: bool,
+    buf: &mut [u8],
 ) -> Result<u64, Error> {
-    let mut buf = vec![0; 65536];
     let mut n = 0u64;
     loop {
         check(job)?;
-        let read = r.read(&mut buf)?;
+        let read = r.read(buf)?;
         if read == 0 {
             break;
         }
@@ -100,24 +101,26 @@ fn copy(
             let mut v = job.lock().unwrap();
             let limit = v["bandwidth_limits"][ip].as_f64().unwrap_or_default();
             let progress = &mut v["interfaces"][ip];
+            let timestamp = now();
             if progress.is_null() {
-                *progress =
-                    json!({"ip_address":ip,"status":"downloading","downloaded":0,"_time":now()})
+                *progress = json!({"ip_address":ip,"downloaded":0})
             }
             if progress["downloaded"] == 0 {
-                progress["_time"] = json!(now());
+                progress["_time"] = json!(timestamp);
             }
-            progress["status"] = json!("downloading");
+            if progress["status"] != "downloading" {
+                progress["status"] = json!("downloading");
+            }
             let bytes = progress["downloaded"].as_u64().unwrap_or_default() + read as u64;
             progress["downloaded"] = json!(bytes);
             progress["speed_mb_s"] = json!(
                 bytes as f64
                     / 1048576.
-                    / (now() - progress["_time"].as_f64().unwrap_or(0.)).max(0.01)
+                    / (timestamp - progress["_time"].as_f64().unwrap_or(0.)).max(0.01)
             );
             let wait = if limit > 0. {
-                let next =
-                    progress["_budget"].as_f64().unwrap_or(0.).max(now()) + read as f64 / limit;
+                let budget = progress["_budget"].as_f64().unwrap_or(0.);
+                let next = budget.max(timestamp) + read as f64 / limit;
                 progress["_budget"] = json!(next);
                 (next - now()).max(0.)
             } else {
@@ -209,7 +212,8 @@ pub fn run(app: App, job: Job) -> Result<(), Error> {
         let len = full.content_length();
         free(parent, len.unwrap_or(0))?;
         let mut temp = NamedTempFile::new_in(parent)?;
-        let n = copy(&job, &ip, full, &mut temp, len, true)?;
+        let mut buf = vec![0; COPY_BUFFER_SIZE];
+        let n = copy(&job, &ip, full, &mut temp, len, true, &mut buf)?;
         temp.as_file().sync_all()?;
         check(&job)?;
         temp.persist_noclobber(&path)?;
@@ -261,15 +265,17 @@ pub fn run(app: App, job: Job) -> Result<(), Error> {
         j["_last_bytes"] = json!(restored);
         update_progress(&mut j, restored, total);
     }
+    let pending = queue.len();
     queue.reverse();
     let queue = Mutex::new(queue);
     let failed = AtomicBool::new(false);
-    let workers = (ips(&job).len() * 2).clamp(2, 16).min(count as usize);
+    let workers = (ips(&job).len() * 2).clamp(2, 16).min(pending);
     let outcome = thread::scope(|scope| -> Result<(), Error> {
         let mut handles = vec![];
         for worker in 0..workers {
             let task = |worker: usize| -> Result<(), Error> {
                 let mut pool = std::collections::HashMap::new();
+                let mut buf = vec![0; COPY_BUFFER_SIZE];
                 loop {
                     check(&job)?;
                     if failed.load(Ordering::Relaxed) {
@@ -306,7 +312,7 @@ pub fn run(app: App, job: Job) -> Result<(), Error> {
                                 );
                             }
                             let mut temp = NamedTempFile::new_in(&dir)?;
-                            copy(&job, ip, r, &mut temp, Some(sizes[index]), false)?;
+                            copy(&job, ip, r, &mut temp, Some(sizes[index]), false, &mut buf)?;
                             if settings["ENABLE_CHUNK_FSYNC"] == true {
                                 temp.as_file().sync_all()?
                             }
@@ -352,14 +358,14 @@ pub fn run(app: App, job: Job) -> Result<(), Error> {
     outcome?;
     check(&job)?;
     job.lock().unwrap()["status"] = json!("merging");
-    Merge {
-        chunk_paths: paths.clone(),
+    let merge = Merge {
+        chunk_paths: paths,
         output_path: path,
         expected_size: total,
         expected_chunk_sizes: Some(sizes),
-    }
-    .publish(false)?;
-    cleanup(&paths, &manifest, &dir);
+    };
+    merge.publish(false)?;
+    cleanup(&merge.chunk_paths, &manifest, &dir);
     Ok(())
 }
 fn cleanup(paths: &[PathBuf], manifest: &Path, dir: &Path) {

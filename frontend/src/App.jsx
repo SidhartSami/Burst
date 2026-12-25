@@ -1,3 +1,4 @@
+import { matchingBatchIndices, sharedInterfaceIps } from "./utils/downloads";
 import SettingsPage from "./components/SettingsPage";
 import Updates from "./components/Updates";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -383,7 +384,7 @@ function SidebarTools({ selected, inactive, collapsed, toggle, limits, showPromp
   );
 }
 
-function DownloadCard({ jid, status, availableInterfaces, onToggle, onCancel, onPause, onResume, allUsedIps, isExpanded, onToggleExpand, showHint }) {
+function DownloadCard({ jid, status, availableInterfaces, onToggle, onCancel, onPause, onResume, sharedIps, isExpanded, onToggleExpand, showHint }) {
   if (!status) return null;
 
   const currentInterfacesProgress = status.type === "torrent"
@@ -622,7 +623,7 @@ function DownloadCard({ jid, status, availableInterfaces, onToggle, onCancel, on
 
             const speed = isPaused ? 0 : (live?.speed_mb_s || 0);
             const tone = toneFor(shortName(iface.name, iface.interface_type), iface.ip_address, uniqueAvailableInterfaces);
-            const isShared = allUsedIps.filter(ip => ip === iface.ip_address).length > 1;
+            const isShared = sharedIps.has(iface.ip_address);
 
             return (
               <div
@@ -1675,18 +1676,18 @@ export default function App() {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
   }, [history]);
 
-  const allUsedIps = useMemo(() => {
-    return Object.keys(jobStatuses)
-      .filter(jid => activeJobs.includes(jid))
-      .filter(jid => jobStatuses[jid].status === "downloading")
-      .flatMap(jid => {
-        const s = jobStatuses[jid];
-        if (s.type === "torrent") return s.interface_ips || [];
-        return Object.values(s.interfaces || {})
-          .filter(i => i.status !== "excluded" && i.status !== "cancelled" && i.status !== "disconnected")
-          .map(i => i.ip_address);
-      });
-  }, [jobStatuses, activeJobs]);
+  const sharedIps = useMemo(
+    () => sharedInterfaceIps(jobStatuses, activeJobs),
+    [jobStatuses, activeJobs]
+  );
+  const selectedBatchCount = useMemo(
+    () => batchResults.reduce((count, file) => count + (file.checked ? 1 : 0), 0),
+    [batchResults]
+  );
+  const filteredIndices = useMemo(
+    () => matchingBatchIndices(batchResults, batchSearchQuery),
+    [batchResults, batchSearchQuery]
+  );
 
   const clearHistory = () => {
     setPromptData({
@@ -2088,13 +2089,7 @@ export default function App() {
                       </div>
                     )}
 
-                    {!batchScanning && !batchError && batchResults.length > 0 && (() => {
-                      const filteredFiles = batchResults.filter(file => {
-                        const query = batchSearchQuery.toLowerCase();
-                        return file.filename.toLowerCase().includes(query) || file.url.toLowerCase().includes(query);
-                      });
-
-                      return (
+                    {!batchScanning && !batchError && batchResults.length > 0 && (
                         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, width: '100%' }}>
                           {/* Filter and Select Links */}
                           <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '12px', flexShrink: 0 }}>
@@ -2141,16 +2136,16 @@ export default function App() {
                             marginBottom: '16px',
                             minHeight: 0
                           }}>
-                            {filteredFiles.length === 0 ? (
+                            {filteredIndices.length === 0 ? (
                               <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)', fontSize: '13px' }}>
                                 No files matching filter.
                               </div>
                             ) : (
-                              filteredFiles.map((file, idx) => {
-                                const originalIdx = batchResults.findIndex(f => f.url === file.url);
+                              filteredIndices.map(originalIdx => {
+                                const file = batchResults[originalIdx];
                                 return (
                                   <label
-                                    key={idx}
+                                    key={originalIdx}
                                     style={{
                                       display: 'flex',
                                       alignItems: 'center',
@@ -2188,7 +2183,7 @@ export default function App() {
                           {/* Footer Action Bar */}
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
                             <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                              {batchResults.filter(f => f.checked).length} of {batchResults.length} selected
+                              {selectedBatchCount} of {batchResults.length} selected
                             </span>
                             <div style={{ display: 'flex', gap: '10px' }}>
                               <button
@@ -2199,7 +2194,7 @@ export default function App() {
                               </button>
                               <button
                                 onClick={handleBatchDownload}
-                                disabled={batchResults.filter(f => f.checked).length === 0}
+                                disabled={selectedBatchCount === 0}
                                 className="btn-primary"
                               >
                                 Queue Downloads
@@ -2207,8 +2202,7 @@ export default function App() {
                             </div>
                           </div>
                         </div>
-                      );
-                    })()}
+                    )}
                   </div>
                 </div>
               ) : (
@@ -2361,7 +2355,7 @@ export default function App() {
                           jid={jid}
                           status={jobStatuses[jid]}
                           availableInterfaces={renderedInterfaces}
-                          allUsedIps={allUsedIps}
+                          sharedIps={sharedIps}
                           isExpanded={!!expandedGraphs[jid]}
                           onToggleExpand={() => setExpandedGraphs(prev => ({ ...prev, [jid]: !prev[jid] }))}
                           showHint={showHint}

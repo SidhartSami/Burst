@@ -14,7 +14,7 @@ cargo test --locked
 cargo build --release --locked
 node tests/native_desktop.mjs
 python tests/native_bridge.py target/release/burst.dll target/release/burst-engine.exe
-node --test tests/extension_setup.test.cjs
+node --test tests/extension_setup.test.cjs tests/downloads.test.mjs tests/version.test.cjs
 ```
 
 On Linux use `libburst.so`. On macOS use `libburst.dylib`. Both use `burst-engine` without a file extension. Linux builds need OpenSSL development libraries and pkg-config.
@@ -32,6 +32,10 @@ $env:BURST_DISABLE_DHT = "1"
 ~~~
 
 For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The Windows installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
+
+## Repository languages
+
+The Rust desktop app ships a React interface. The Python app remains available for compatibility and regression testing. [GitHub language rules](.gitattributes) exclude its implementation and legacy tests from the language chart. Native bridge modules, torrent migration code, native benchmarks and packaging tools still count. These rules do not change builds or runtime behavior.
 
 ## Legacy Python integration
 
