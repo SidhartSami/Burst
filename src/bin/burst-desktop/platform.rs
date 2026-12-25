@@ -3,6 +3,13 @@ use burst::download::Error;
 use serde_json::json;
 use std::{process::Command, time::Duration};
 
+#[cfg(feature = "native-ui")]
+pub fn show_link(app: &App, magnet: Option<&str>) -> Result<(), Error> {
+    app.event("show_window", json!({"magnet":magnet}));
+    Ok(())
+}
+
+#[cfg(not(feature = "native-ui"))]
 pub fn show_link(app: &App, magnet: Option<&str>) -> Result<(), Error> {
     let origin = format!("http://127.0.0.1:{}", app.port);
     let mut url = format!("{origin}/");
@@ -23,10 +30,13 @@ pub fn pick(file: bool) -> Result<Option<String>, Error> {
     #[cfg(windows)]
     let output = {
         use std::os::windows::process::CommandExt;
+        #[cfg(not(feature = "native-ui"))]
         if file {
             return super::window::select_torrent();
         }
-        let script = {
+        let script = if file {
+            "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Filter='Torrent files|*.torrent'; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($d.FileName)}"
+        } else {
             "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; if($d.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($d.SelectedPath)}"
         };
         Command::new("powershell.exe")

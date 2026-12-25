@@ -145,7 +145,7 @@ pub async fn handle(
     }
 }
 
-async fn dispatch(
+pub(super) async fn dispatch(
     app: &App,
     method: &str,
     path: &str,

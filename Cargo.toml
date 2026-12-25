@@ -10,7 +10,14 @@ default-run = "burst-engine"
 name = "burst-engine"
 path = "src/main.rs"
 
+[features]
+default = ["webview"]
+webview = ["dep:wry", "dep:tao"]
+native-ui = ["dep:rune"]
+native-review = ["native-ui", "rune/devtools"]
+
 [dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", optional = true, default-features = false, features = ["desktop-shell","text-full","text-edit","icons","svg","png","cpu-boot","retained-paint","headless","x11","wgsl-compiler","embedded-fonts"] }
 base64 = "0.22"
 axum = { version="0.8", features=["ws"] }
 tokio = { version="1", features=["full"] }
@@ -37,8 +44,8 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 crate-type = ["rlib", "cdylib"]
 
 [target.'cfg(windows)'.dependencies]
-tao = "0.35"
-wry = { version = "0.58", default-features = false }
+tao = {version="0.35",optional=true}
+wry = { optional=true, version = "0.58", default-features = false }
 windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_Graphics_Gdi","Win32_UI_Controls_Dialogs","Win32_UI_WindowsAndMessaging","Win32_UI_Shell","Win32_System_LibraryLoader","Win32_Media_Audio"] }
 
 [profile.release]

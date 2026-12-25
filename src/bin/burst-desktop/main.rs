@@ -4,6 +4,8 @@ mod api;
 mod bt;
 mod http;
 mod jobs;
+#[cfg(feature = "native-ui")]
+mod native;
 mod network;
 mod pip;
 mod platform;
@@ -11,8 +13,10 @@ mod profile;
 #[cfg(windows)]
 mod tray;
 mod updates;
-#[cfg(windows)]
+#[cfg(all(windows, feature = "webview", not(feature = "native-ui")))]
 mod window;
+#[cfg(all(windows, not(any(feature = "webview", feature = "native-ui"))))]
+compile_error!("Enable webview or native-ui on Windows");
 
 use axum::{
     Router,
@@ -32,6 +36,13 @@ fn main() -> Result<(), Error> {
         return pip::install(&args[command + 1..]);
     }
     let runtime = tokio::runtime::Runtime::new()?;
+    #[cfg(feature = "native-ui")]
+    let result = if args.iter().any(|s| s == "--headless") {
+        runtime.block_on(serve(None))
+    } else {
+        native::run(&runtime)
+    };
+    #[cfg(not(feature = "native-ui"))]
     let result = runtime.block_on(serve());
     // Blocking socket reads can outlive the event loop. Only committed ranges are resumable.
     runtime.shutdown_timeout(std::time::Duration::from_secs(2));
@@ -41,11 +52,16 @@ fn main() -> Result<(), Error> {
             .iter()
             .any(|arg| arg == "--headless" || arg == "--minimized")
     {
+        #[cfg(not(feature = "native-ui"))]
         window::report_error(&error.to_string());
+        #[cfg(feature = "native-ui")]
+        native::report_error(&error.to_string());
     }
     result
 }
-async fn serve() -> Result<(), Error> {
+async fn serve(
+    #[cfg(feature = "native-ui")] ready: Option<tokio::sync::oneshot::Sender<jobs::App>>,
+) -> Result<(), Error> {
     let port = std::env::var("BURST_PORT")
         .unwrap_or_else(|_| "59284".into())
         .parse::<u16>()?;
@@ -165,6 +181,13 @@ async fn serve() -> Result<(), Error> {
     if std::env::var_os("BURST_PROFILE").is_none() {
         tray::start(app.clone())
     }
+    #[cfg(feature = "native-ui")]
+    if let Some(sender) = ready {
+        sender
+            .send(app.clone())
+            .map_err(|_| "Window startup stopped")?;
+    }
+    #[cfg(not(feature = "native-ui"))]
     if !background {
         platform::show_link(&app, magnet.as_deref())?;
     }

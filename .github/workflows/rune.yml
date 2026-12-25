@@ -1,0 +1,44 @@
+name: Rune desktop checks
+on:
+  push:
+    branches: [native-rust-ui]
+  pull_request:
+    paths:
+      - "src/**"
+      - "Cargo.*"
+      - ".github/workflows/rune.yml"
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            library: burst.dll
+            executable: burst-engine.exe
+          - os: ubuntu-latest
+            library: libburst.so
+            executable: burst-engine
+          - os: macos-latest
+            library: libburst.dylib
+            executable: burst-engine
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cargo fmt --check
+      - run: cargo test --locked --no-default-features --features native-ui
+      - run: cargo build --locked --no-default-features --features native-ui
+      - run: python tests/native_bridge.py target/debug/${{ matrix.library }} target/debug/${{ matrix.executable }}
+      - run: node tests/native_desktop.mjs target/debug/burst-desktop${{ runner.os == 'Windows' && '.exe' || '' }}
+      - run: node --test tests/version.test.cjs tests/downloads.test.mjs tests/extension_setup.test.cjs
