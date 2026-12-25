@@ -5,9 +5,26 @@ import statistics
 import sys
 from time import perf_counter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from native_engine import invoke
-from torrent import _is_piece_wanted
+
+
+# Original Python selection algorithm from ce51002 for the benchmark baseline.
+def _is_piece_wanted(ti, piece_idx: int, file_priorities: dict[int, int]) -> bool:
+    if not file_priorities:
+        return True
+    p_len = ti.piece_length()
+    p_start = piece_idx * p_len
+    p_end = min(p_start + p_len - 1, ti.total_size() - 1)
+    offset = 0
+    for f_idx in range(ti.num_files()):
+        f_size = ti.files().file_size(f_idx)
+        f_start = offset
+        f_end = offset + f_size - 1
+        offset += f_size
+        if not (p_end < f_start or p_start > f_end):
+            if file_priorities.get(f_idx, 4) > 0:
+                return True
+    return False
 
 
 class Metadata:

@@ -1,4 +1,4 @@
-"""Opt-in bridge while the desktop backend is being migrated."""
+"""Test client for the Rust shared library and CLI."""
 import ctypes
 from functools import lru_cache
 import json
@@ -18,7 +18,7 @@ def _load(path):
 def invoke(operation, **payload):
     executable = os.environ.get("BURST_NATIVE_ENGINE")
     if not executable:
-        return None
+        raise ValueError("Missing BURST_NATIVE_ENGINE")
     if not Path(executable).is_absolute():
         raise ValueError("BURST_NATIVE_ENGINE must point to an absolute path")
     if Path(executable).suffix.lower() in {".dll", ".so", ".dylib"}:

@@ -33,22 +33,11 @@ $env:BURST_DISABLE_DHT = "1"
 
 For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The Windows installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
 
-## Repository languages
+## Native compatibility checks
 
-The Rust desktop app ships a React interface. The Python app remains available for compatibility and regression testing. [GitHub language rules](.gitattributes) exclude its implementation and legacy tests from the language chart. Native bridge modules, torrent migration code, native benchmarks and packaging tools still count. These rules do not change builds or runtime behavior.
+The [archived Python app and regression suite](https://github.com/SidhartSami/Burst/tree/ce510022b13d8dd3b05d6e0dd8451fafb65b1312) remain available for comparison. The Rust desktop build does not import them. The bridge smoke test calls both Rust targets directly. The optional torrent upgrade test uses a saved Python queue record and libtorrent to create a verified partial download.
 
-## Legacy Python integration
-
-Set the environment variable in the shell that starts the source app. Use an absolute path to a trusted build. The shared library loads in the desktop process.
-
-```powershell
-$env:BURST_NATIVE_ENGINE = (Resolve-Path target/release/burst.dll).Path
-python -m unittest discover -s tests -p "test_*.py"
-```
-
-This enables native chunk assembly, checksum verification, history writes and selected torrent progress. The variable also accepts the standalone engine executable for process isolation. Unset the variable and restart to return to the original implementation. Native errors are surfaced to the caller to avoid repeating writes after an ambiguous failure.
-
-The regression suite also needs the Python backend dependencies and a compatible FastAPI test client. It exercises a hybrid app. Run the benchmarks separately from the suite on an idle machine.
+Run these benchmarks on an idle machine with a trusted native build.
 
 ```powershell
 python tests/benchmark_native_files.py target/release/burst.dll
@@ -74,7 +63,7 @@ The native host reads length-prefixed browser messages. On Windows it looks for 
 - Compare adaptive HTTP scheduling, tail racing, network failover and legacy partial download recovery against the original engine.
 - Verify torrent resume and DHT across sessions. Priorities 1–7 order eligible piece requests and priority 0 skips the file. Selected source IPs rotate across outgoing TCP peer connections. DHT and tracker traffic uses the default route. Physical multi-adapter throughput still needs release validation. A Windows loopback test imported a Python queue, reused a verified piece written by libtorrent and completed the rest of the torrent.
 - Verify platform startup, tray behavior, magnet protocol registration, installer upgrades, and installed Chrome and Firefox integrations. Browser messaging tests use a local fixture.
-- Compare matched real-network downloads and concurrent desktop responsiveness. Keep the original Python code and regression tests available until parity has been established.
+- Compare matched real-network downloads and concurrent desktop responsiveness. Use the archived source above for comparison.
 
 ## Product opportunities
 

@@ -37,8 +37,8 @@ Source: "assets\logo.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; Native messaging host
 Source: "target\release\native_host.exe";          DestDir: "{app}"; Flags: ignoreversion
-Source: "backend\com.burst.download.manager.json"; DestDir: "{app}"; Flags: ignoreversion
-Source: "backend\com.burst.download.manager.firefox.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "assets\com.burst.download.manager.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "assets\com.burst.download.manager.firefox.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
 ; -- Chrome Native Messaging Host --

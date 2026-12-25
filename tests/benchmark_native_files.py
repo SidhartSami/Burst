@@ -1,5 +1,5 @@
 """Compare the desktop merge paths on identical local chunks including IPC overhead."""
-import asyncio
+import shutil
 import hashlib
 import os
 from pathlib import Path
@@ -8,13 +8,26 @@ import sys
 import tempfile
 from time import perf_counter
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
-from merger import merge_chunks
 from native_engine import invoke
 
 
-async def benchmark(binary):
+def python_merge(chunks, output, size):
+    if any(chunk.stat().st_size != size for chunk in chunks):
+        raise ValueError("Chunk size mismatch")
+    temp = output.with_suffix(".tmp")
+    with temp.open("wb") as dest:
+        for chunk in chunks:
+            with chunk.open("rb") as src:
+                shutil.copyfileobj(src, dest, 1024 * 1024)
+        dest.flush()
+        os.fsync(dest.fileno())
+        if dest.tell() != size * len(chunks):
+            raise ValueError("Merged size mismatch")
+    temp.replace(output)
+
+
+def benchmark(binary):
+    os.environ["BURST_NATIVE_ENGINE"] = str(binary)
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         chunks = [root / str(i) for i in range(8)]
@@ -27,12 +40,12 @@ async def benchmark(binary):
         samples = {"python": [], "rust": []}
         for i in range(6):
             for mode in (["python", "rust"] if i % 2 == 0 else ["rust", "python"]):
-                if mode == "rust":
-                    os.environ["BURST_NATIVE_ENGINE"] = str(binary)
-                else:
-                    os.environ.pop("BURST_NATIVE_ENGINE", None)
                 start = perf_counter()
-                await merge_chunks(chunks, output, len(part) * len(chunks), [len(part)] * len(chunks))
+                if mode == "rust":
+                    invoke("merge", chunk_paths=chunks, output_path=output,
+                           expected_size=len(part) * len(chunks), expected_chunk_sizes=[len(part)] * len(chunks))
+                else:
+                    python_merge(chunks, output, len(part))
                 elapsed = perf_counter() - start
                 if i:
                     samples[mode].append(elapsed)
@@ -46,4 +59,4 @@ async def benchmark(binary):
 
 
 if __name__ == "__main__":
-    asyncio.run(benchmark(Path(sys.argv[1]).resolve()))
+    benchmark(Path(sys.argv[1]).resolve())

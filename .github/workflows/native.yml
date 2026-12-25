@@ -17,7 +17,9 @@ on:
       - ".github/workflows/build-mac.yml"
       - "tests/extension_setup.test.cjs"
       - "extension-*/**"
-      - "backend/**"
+      - "assets/com.burst.download.manager*.json"
+      - "tests/python-torrent.json"
+      - "tests/benchmark_native*.py"
       - ".github/workflows/native.yml"
 permissions:
   contents: read

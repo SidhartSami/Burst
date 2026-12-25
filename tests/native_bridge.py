@@ -1,13 +1,11 @@
 """Smoke test the release library and CLI without touching the user's app data."""
-import asyncio
+import json
 import hashlib
 import os
 from pathlib import Path
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from merger import merge_chunks
 from native_engine import invoke
 
 
@@ -15,29 +13,26 @@ def smoke(engine):
     os.environ["BURST_NATIVE_ENGINE"] = str(engine.resolve())
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        os.environ["LOCALAPPDATA"] = tmp
-        import history_manager as history
-
-        history.HISTORY_FILE = root / "history.json"
+        history = root / "history.json"
         job = {"job_id": "test", "name": "ü.zip"}
-        history.save_to_history(job)
-        history.save_to_history(job)
-        assert history.load_history() == [job]
-        history.clear_history()
-        assert history.load_history() == []
+        invoke("history-save", path=history, job=job)
+        invoke("history-save", path=history, job=job)
+        assert json.loads(history.read_text(encoding="utf-8")) == [job]
+        invoke("history-clear", path=history)
+        assert not history.exists()
 
         chunk = root / "ü.part"
         output = root / "out"
         chunk.write_bytes(b"abc")
         output.write_bytes(b"original")
         try:
-            asyncio.run(merge_chunks([chunk], output, 4, [4]))
+            invoke("merge", chunk_paths=[chunk], output_path=output, expected_size=4, expected_chunk_sizes=[4])
         except RuntimeError as error:
             assert "Chunk size mismatch" in str(error)
         else:
             raise AssertionError("Bad chunk accepted")
         assert output.read_bytes() == b"original"
-        asyncio.run(merge_chunks([chunk], output, 3, [3]))
+        invoke("merge", chunk_paths=[chunk], output_path=output, expected_size=3, expected_chunk_sizes=[3])
         assert output.read_bytes() == b"abc"
         for algorithm in ("md5", "sha1", "sha256"):
             expected = hashlib.new(algorithm, b"abc").hexdigest()

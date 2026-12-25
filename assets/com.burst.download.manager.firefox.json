@@ -1,7 +1,7 @@
 {
   "name": "com.burst.download.manager",
   "description": "Burst Download Manager Native Messaging Host",
-  "path": "native_host_firefox.exe",
+  "path": "native_host.exe",
   "type": "stdio",
   "allowed_extensions": [
     "burst@sidhartsami.com"

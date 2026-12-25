@@ -1,0 +1,66 @@
+{
+  "job_id": "ba619722-3b43-4eed-aa28-63cfa391c512",
+  "filename": "python-partial",
+  "type": "torrent",
+  "progress": 0.0,
+  "speed_combined": 0,
+  "upload_speed": 0,
+  "upload_speed_mb_s": 0.0,
+  "speeds": {
+    "127.0.0.1": 0
+  },
+  "bytes_per_interface": {
+    "127.0.0.1": 0
+  },
+  "bytes_per_interface_session": {
+    "127.0.0.1": 0
+  },
+  "peers_per_interface": {
+    "127.0.0.1": 0
+  },
+  "interfaces": {
+    "127.0.0.1": {
+      "ip_address": "127.0.0.1",
+      "name": "127.0.0.1",
+      "bytes": 0,
+      "downloaded": 0,
+      "speed_bytes_s": 0,
+      "speed_mb_s": 0.0,
+      "peers": 0,
+      "status": "paused",
+      "health": "healthy"
+    }
+  },
+  "seeders": 0,
+  "seeds": 0,
+  "leechers": 0,
+  "status": "paused",
+  "expected_size": 0,
+  "total_downloaded": 16384,
+  "torrent_total_size": 0,
+  "total_size": 0,
+  "selected_size": 0,
+  "selected_downloaded": 16384,
+  "downloaded_selected": 16384,
+  "downloaded": 16384,
+  "remaining_bytes": 0,
+  "eta_s": null,
+  "ratio": 0.0,
+  "output_path": "python-downloads",
+  "started_at": 1798220386.09471,
+  "finished_at": null,
+  "error": null,
+  "interface_ips": [
+    "127.0.0.1"
+  ],
+  "magnet_uri": "python-partial.torrent",
+  "bandwidth_limits": {},
+  "boosted": false,
+  "file_priorities": {
+    "0": 1,
+    "1": 7,
+    "2": 0
+  },
+  "files": [],
+  "wait_for_selection": true
+}

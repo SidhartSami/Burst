@@ -40,9 +40,9 @@ Output/
 *.exe
 
 # App Data / Runtime-generated files
-backend/burst_*.json
+session.token
+schedules.json
 burst_active_jobs.json
-backend/dht_state.dat
 dht_state.dat
 *.log
 
