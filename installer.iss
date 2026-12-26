@@ -38,6 +38,10 @@ Type: files; Name: "{app}\WebView2Loader.dll"
 #endif
 
 [Files]
+#ifdef RuneUI
+Source: "assets\fonts\*-OFL.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "assets\Lucide-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+#endif
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
 #ifndef RuneUI
 #ifdef WebView2Loader

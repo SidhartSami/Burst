@@ -3,10 +3,16 @@
 use super::*;
 pub(super) fn run() {
     rune::run(AppSpec {
+        fonts: view::FONTS,
         scenes: &[
             ("active", active),
             ("stores", |s| s.menu = Some(view::Menu::Extensions)),
             ("settings", |s| s.page = Page::Settings),
+            ("picker", |s| {
+                s.page = Page::Schedule;
+                s.menu = Some(view::Menu::Time);
+                s.set("time", "00:03");
+            }),
             ("schedule", |s| s.page = Page::Schedule),
             ("history", |s| s.page = Page::History),
             ("welcome", |s| s.dialog = Dialog::Welcome),

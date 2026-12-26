@@ -8,6 +8,7 @@ mod dialogs;
 mod history;
 mod menus;
 mod panels;
+pub(super) mod time;
 pub(super) use menus::Menu;
 const CHROME: &str = "https://chromewebstore.google.com/detail/burst-download-manager/dgikbcilhfjcdaemdnadnokpmfejhcjb";
 const FIREFOX: &str = "https://addons.mozilla.org/en-US/firefox/addon/burst-download-manager/";
@@ -40,8 +41,13 @@ impl Palette {
         }
     }
 }
+pub(super) const FONTS: &[&[u8]] = &[
+    include_bytes!("../../../../assets/fonts/dmsans.ttf"),
+    include_bytes!("../../../../assets/fonts/bricolagegrotesque.ttf"),
+    include_bytes!("../../../../assets/fonts/jetbrainsmono.ttf"),
+];
 fn font(size: f32, weight: f32) -> TextStyle {
-    TextStyle::new(size, weight).family(Family::Named("DM Sans, Segoe UI, sans-serif"))
+    TextStyle::new(size, weight).family(Family::Named("DM Sans"))
 }
 fn label(t: impl Into<String>, size: f32, weight: f32, c: Color) -> El {
     text(t.into()).font(font(size, weight)).color(c)
@@ -81,46 +87,81 @@ fn pick_torrent(_: &mut State, tx: &mut Tx) {
     });
 }
 fn icon(name: &str, c: Color) -> El {
+    // Lucide 0.469.0 geometry from the original UI. See assets/Lucide-LICENSE.txt.
     let path = match name {
-        "shield" => "M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z",
-        "success" => "M22 12a10 10 0 1 1 -20 0a10 10 0 1 1 20 0 M7 12l3 3 7-7",
-        "error" => "M22 12a10 10 0 1 1 -20 0a10 10 0 1 1 20 0 M12 7v6M12 17h.1",
-        "wifi" => "M2 9Q12 1 22 9M5 13Q12 7 19 13M8 17Q12 13 16 17M12 20h.1",
-        "phone" => "M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2M12 18h.1",
-        "ethernet" => "M2 5H22V17H17L15 20H9L7 17H2ZM6 9V12M10 9V12M14 9V12M18 9V12",
-        "external" => "M10 5H4V20H19V14M14 3H21V10M21 3L11 13",
-        "left" => "M15 6L9 12L15 18",
-        "right" => "M9 6L15 12L9 18",
-        "menu" => "M4 6h16M4 12h16M4 18h16",
-        "download" => "M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4",
-        "history" => "M3 11a9 9 0 1 1 1 6M3 4v7h6M12 7v5l4 2",
-        "clock" => "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
+        "shield" => {
+            "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+        }
+        "success" => "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M9 12l2 2 4-4",
+        "error" => "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M12 8L12 12 M12 16L12.01 16",
+        "wifi" => {
+            "M12 20h.01 M2 8.82a15 15 0 0 1 20 0 M5 12.859a10 10 0 0 1 14 0 M8.5 16.429a5 5 0 0 1 7 0"
+        }
+        "phone" => {
+            "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z M12 18h.01"
+        }
+        "ethernet" => {
+            "m15 20 3-3h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2l3 3z M6 8v1 M10 8v1 M14 8v1 M18 8v1"
+        }
+        "external" => {
+            "M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+        }
+        "left" => "m15 18-6-6 6-6",
+        "right" => "m9 18 6-6-6-6",
+        "menu" => "M4 12L20 12 M4 6L20 6 M4 18L20 18",
+        "download" => "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10 12 15 17 10 M12 15L12 3",
+        "history" => "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2",
+        "clock" => "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M12 6 12 12 16 14",
         "settings" => {
-            "M9 3h6l1 3 3 1 2 4-2 2 1 4-4 3-3-1-3 2-4-2-1-3-3-2 1-5 3-1 1-3Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0"
+            "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"
         }
-        "close" => "M6 6l12 12M6 18 18 6",
-        "max" => "M5 5h14v14H5Z",
-        "min" => "M4 12h16",
-        "folder" => "M3 18V6q0-2 2-2h5l3 3h7q2 0 2 2v2M3 19h16l3-8H6Z",
-        "torrent" => "M2 6q0-2 2-2h6l3 3h7q2 0 2 2v10q0 1-2 1H4q-2 0-2-2ZM12 10v7m-3-3 3 3 3-3",
-        "pause" => "M7 5h3v14H7ZM14 5h3v14h-3Z",
-        "play" => "M6 4l14 8-14 8Z",
-        "up" => "M6 15l6-6 6 6",
-        "down" => "M6 9l6 6 6-6",
-        "boost" => "M13 2 3 14h8l-1 8 11-13h-9Z",
-        "connections" => "M3 6h4m4 0h10M3 17h10m4 0h4M9 3v6m6 5v6",
+        "close" => "M18 6L6 18 M6 6L18 18",
+        "max" => "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z",
+        "min" => "M5 12h14",
+        "folder" => {
+            "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
+        }
+        "torrent" => {
+            "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z M12 10v6 M15 13l-3 3-3-3"
+        }
+        "pause" => {
+            "M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1Z M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1Z"
+        }
+        "play" => "M6 3 20 12 6 21 6 3Z",
+        "up" => "m18 15-6-6-6 6",
+        "down" => "m6 9 6 6 6-6",
+        "boost" => {
+            "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+        }
+        "connections" => {
+            "M21 4L14 4 M10 4L3 4 M21 12L12 12 M8 12L3 12 M21 20L16 20 M12 20L3 20 M14 2L14 6 M8 10L8 14 M16 18L16 22"
+        }
         "extensions" => {
-            "M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-5a3 3 0 0 0-6 0H4v-5a3 3 0 0 0 0-6Z"
+            "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
         }
-        "link" => "M9 15l6-6m-5 0 4-4a4 4 0 0 1 6 6l-4 4m-2 0-4 4a4 4 0 0 1-6-6l4-4",
-        _ => "M4 12l5 5L20 6",
+        "link" => "M9 17H7A5 5 0 0 1 7 7h2 M15 7h2a5 5 0 1 1 0 10h-2 M8 12L16 12",
+        "warning" => {
+            "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"
+        }
+        "check" => "M20 6 9 17l-5-5",
+        "reset" => "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5",
+        "calendar" => {
+            "M8 2v4 M16 2v4 M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8 M3 10h18 M16 19h6 M19 16v6"
+        }
+        "agenda" => {
+            "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5 M16 2v4 M8 2v4 M3 10h5 M17.5 17.5 16 16.3V14 M10 16a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"
+        }
+        _ => return el(),
     };
     canvas(
         Shape::new()
             .view_box(24., 24.)
-            .stroke_svg(path, 1.45, LineCap::Round, c),
+            .stroke_svg(path, 1.3333, LineCap::Round, c),
     )
-    .size(16., 16.)
+    .size(
+        if name == "max" { 13. } else { 16. },
+        if name == "max" { 13. } else { 16. },
+    )
 }
 fn click(key: &str, title: &str) -> El {
     row()
@@ -236,7 +277,15 @@ fn titlebar(p: Palette) -> El {
                 .on_press(|s: &mut State| s.collapsed = !s.collapsed),
         )
         .child(logo(18.).ml(4.))
-        .child(label("Burst", 16., 800., p.ink).ml(6.))
+        .child(
+            label("Burst", 16., 800., p.ink)
+                .font(
+                    font(16., 800.)
+                        .family(Family::Named("Bricolage Grotesque"))
+                        .tracking(-0.64),
+                )
+                .ml(4.),
+        )
         .child(flex())
         .child(
             tool("minimize", "Minimize", "min", p)
@@ -255,7 +304,7 @@ fn titlebar(p: Palette) -> El {
                 .on_press(|_: &mut State, tx: &mut Tx| tx.close_window()),
         )
 }
-fn sidebar(s: &State, p: Palette) -> El {
+fn sidebar(s: &State, p: Palette, width: f32, dark: bool) -> El {
     let nav = |key: &str, title: &str, glyph: &str, selected: bool| {
         let color = if selected { p.ink } else { p.muted };
         let mut btn = click(key, title)
@@ -278,8 +327,15 @@ fn sidebar(s: &State, p: Palette) -> El {
     };
     let mut rail = col()
         .key("rail")
-        .w(if s.collapsed { 60. } else { 200. })
-        .fill(p.rail)
+        .w(width)
+        .linear_gradient(
+            165f32.to_radians(),
+            [
+                (0., p.rail),
+                (0.55, p.rail),
+                (1., Color::srgb(if dark { 0x1b1410 } else { 0xf4f2f1 })),
+            ],
+        )
         .py(12.)
         .px(8.)
         .gap(2.);
@@ -301,7 +357,8 @@ fn sidebar(s: &State, p: Palette) -> El {
     )
 }
 fn heading(title: &str, p: Palette) -> El {
-    label(title, 30., 750., p.ink)
+    label(title, 30., 700., p.ink)
+        .font(font(30., 700.).tracking(-1.2))
         .role("heading")
         .level(1)
         .h(40.)
@@ -312,6 +369,32 @@ fn scroll(key: &str) -> El {
         .grow(1.)
         .min_h(0.)
         .scroll(ScrollSpec::default())
+}
+pub(super) fn shared_ips(jobs: &[Value]) -> HashSet<&str> {
+    let mut seen = HashSet::new();
+    let mut shared = HashSet::new();
+    let mut ids = HashSet::new();
+    for job in jobs {
+        if job["status"] != "downloading" || !ids.insert(job["job_id"].as_str()) {
+            continue;
+        }
+        if let Some(ips) = job["interface_ips"].as_array() {
+            for ip in ips.iter().filter_map(Value::as_str) {
+                if job["type"] != "torrent"
+                    && matches!(
+                        job["interfaces"][ip]["status"].as_str(),
+                        Some("excluded" | "cancelled" | "disconnected")
+                    )
+                {
+                    continue;
+                }
+                if !seen.insert(ip) {
+                    shared.insert(ip);
+                }
+            }
+        }
+    }
+    shared
 }
 fn active(s: &State, p: Palette) -> El {
     let busy = ["/url-type", "/download", "/batch-scan"]
@@ -428,8 +511,9 @@ fn active(s: &State, p: Palette) -> El {
                 .child(label("ACTIVE DOWNLOADS", 12., 700., p.ink))
                 .child(line(p).grow(1.)),
         );
+        let shared = shared_ips(&s.jobs);
         for job in &s.jobs {
-            list = list.child(panels::card(s, job, p));
+            list = list.child(panels::card(s, job, p, &shared));
         }
         if !s.history.is_empty() {
             list = list.child(history::recent(s, p));
@@ -456,19 +540,18 @@ pub(super) fn render(s: &State, cx: &mut Cx<State>) -> El {
         .fill(p.bg)
         .child(titlebar(p))
         .child(line(p));
+    let rail_width = if s.collapsed {
+        48.
+    } else if cx.window_width() <= 660. {
+        136.
+    } else {
+        200.
+    };
     let page = match s.page {
         Page::Active => active(s, p),
         Page::History => history::page(s, p),
-        Page::Schedule => panels::schedule(
-            s,
-            p,
-            cx.window_width() - if s.collapsed { 61. } else { 201. },
-        ),
-        Page::Settings => panels::settings(
-            s,
-            p,
-            cx.window_width() - if s.collapsed { 61. } else { 201. },
-        ),
+        Page::Schedule => panels::schedule(s, p, cx.window_width() - rail_width - 1.),
+        Page::Settings => panels::settings(s, p, cx.window_width() - rail_width - 1.),
     };
     if s.update["available"] == true {
         let version = val(&s.update, "version");
@@ -515,7 +598,7 @@ pub(super) fn render(s: &State, cx: &mut Cx<State>) -> El {
         row()
             .grow(1.)
             .min_h(0.)
-            .child(sidebar(s, p))
+            .child(sidebar(s, p, rail_width, dark))
             .child(el().w(1.).fill(p.line))
             .child(page),
     );

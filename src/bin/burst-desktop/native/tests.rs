@@ -308,3 +308,41 @@ fn tray_and_magnet_share_the_show_event() {
         assert_eq!(event["data"]["magnet"].as_str(), link);
     }
 }
+#[test]
+fn time_segments_keyboard_and_picker() {
+    for (w, h) in [(1280., 800.), (640., 460.)] {
+        let mut ui = window(w, h, true);
+        ui.state.set("time", "00:03");
+        click(&mut ui, "Schedule");
+        click(&mut ui, "pick-time");
+        assert_eq!(ui.state.menu, Some(view::Menu::Time));
+        click(&mut ui, "period-PM");
+        assert_eq!(ui.state.field("time"), "12:03");
+        click(&mut ui, "minute-04");
+        assert_eq!(ui.state.field("time"), "12:04");
+        click(&mut ui, "period-AM");
+        assert_eq!(ui.state.field("time"), "00:04");
+        ui.key(KeyEvent::from(Key::Escape));
+        ui.frame(0.016);
+        assert_eq!(ui.state.menu, None);
+        click(&mut ui, "hour");
+        for digit in ["1", "1", "5", "9", "p"] {
+            ui.key(KeyEvent::from(Key::Text(digit.into())));
+            ui.frame(0.016);
+        }
+        assert_eq!(ui.state.field("time"), "23:59");
+        click(&mut ui, "minute");
+        ui.key(KeyEvent::from(Key::Up));
+        ui.frame(0.016);
+        assert_eq!(ui.state.field("time"), "23:00");
+    }
+}
+#[test]
+fn shared_interface_warning_only_counts_live_distinct_jobs() {
+    let torrent =
+        json!({"job_id":"a","type":"torrent","interface_ips":["x","y"],"status":"downloading"});
+    let http = json!({"job_id":"b","interface_ips":["x","y"],"status":"downloading","interfaces":{"x":{"status":"downloading"},"y":{"status":"excluded"}}});
+    let paused = json!({"job_id":"c","interface_ips":["y"],"status":"paused"});
+    let jobs = [torrent.clone(), torrent, http, paused];
+    assert_eq!(view::shared_ips(&jobs), HashSet::from(["x"]));
+}

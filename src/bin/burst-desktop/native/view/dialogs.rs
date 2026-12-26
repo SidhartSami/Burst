@@ -30,17 +30,21 @@ fn welcome(s: &State, p: Palette, compact: bool) -> El {
     };
     for t in titles {
         content = content.child(
-            el().h(if compact { 34. } else { 48. })
-                .center()
-                .child(label(*t, if compact { 24. } else { 32. }, 800., p.ink)),
+            el().h(if compact { 34. } else { 48. }).center().child(
+                label(*t, 32., 800., p.ink).font(
+                    font(if compact { 24. } else { 32. }, 800.)
+                        .family(Family::Named("Bricolage Grotesque")),
+                ),
+            ),
         )
     }
     let copy: &[&str] = if first {
         &["The download manager that uses all your connections at once."]
     } else {
         &[
-            "Choose your browser to install the optional extension. Keep Burst",
-            "open, then right-click a link and choose “Download with Burst”.",
+            "Choose your browser to install the optional extension. Keep",
+            "Burst open, then right-click a link and choose “Download with",
+            "Burst”.",
         ]
     };
     let mut desc = col().mt(16.).mb(if compact { 16. } else { 48. });

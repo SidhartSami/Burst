@@ -59,7 +59,7 @@ fn chart(s: &State, id: &str, ips: &[Value], p: Palette) -> El {
     }
     canvas(shape).w_full().h(48.).mb(15.)
 }
-pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
+pub(super) fn card(s: &State, j: &Value, p: Palette, shared: &HashSet<&str>) -> El {
     let id = val(j, "job_id");
     let paused = j["status"] == "paused";
     let torrent = j["type"] == "torrent";
@@ -82,12 +82,15 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
                 )),
         )
         .child(flex())
-        .child(label(
-            format!("{:.2} MB/s", number(j, "speed_combined_mb_s")),
-            12.,
-            600.,
-            p.orange,
-        ));
+        .child(
+            label(
+                format!("{:.2} MB/s", number(j, "speed_combined_mb_s")),
+                12.,
+                500.,
+                p.orange,
+            )
+            .font(font(12., 500.).family(Family::Named("JetBrains Mono"))),
+        );
     if torrent {
         let job = id.clone();
         let dest = val(j, "output_path");
@@ -152,6 +155,15 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
                 .gap(5.)
                 .child(dot)
                 .child(label(title, 11., 500., c).truncate())
+                .children(
+                    (on && j["status"] == "downloading" && shared.contains(ip.as_str())).then(
+                        || {
+                            icon("warning", Color::srgb(0xfacc15))
+                                .size(12., 12.)
+                                .label("Shared with another download")
+                        },
+                    ),
+                )
                 .on_press(move |s: &mut State| s.post(&path, json!({"interface_ip":ip}))),
         );
     }
@@ -337,21 +349,7 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
                 .grow(1.)
                 .gap(8.)
                 .child(label("Start time", 13., 550., p.ink))
-                .child(
-                    row()
-                        .h(40.)
-                        .center_y()
-                        .fill(p.bg)
-                        .border(1., p.line)
-                        .radius(9.)
-                        .child(
-                            field(s, "time", "HH:MM", p)
-                                .grow(1.)
-                                .px(10.)
-                                .border(0., p.line),
-                        )
-                        .child(icon("clock", p.ink).mr(10.)),
-                ),
+                .child(time::field(s, p)),
         )
         .child(
             col()
@@ -362,7 +360,7 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
         );
     let mut form = col()
         .padding(if compact { 18. } else { 28. })
-        .child(label("Download link", 13., 550., p.ink).h(19.).mb(7.))
+        .child(label("Download link", 13., 550., p.ink).h(20.).mb(7.))
         .child(
             row()
                 .fill(p.bg)
@@ -377,9 +375,9 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
                         .border(0., p.bg),
                 ),
         )
-        .child(label("Save to", 13., 550., p.ink).mt(28.).h(19.).mb(7.))
+        .child(label("Save to", 13., 550., p.ink).mt(28.).h(20.).mb(7.))
         .child(folder_field(s, "schedule_path", p, 40.))
-        .child(options.mt(28.))
+        .child(options.mt(30.))
         .child(line(p).mt(28.).mb(18.))
         .child(
             row()
@@ -387,7 +385,12 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
                 .child(label(format!("{label_date} · {time_label}"), 12., 400., p.muted).truncate())
                 .child(flex())
                 .child(
-                    button("schedule-add", "Schedule download", true, p)
+                    click("schedule-add", "Schedule download")
+                        .px(17.)
+                        .fill(p.orange)
+                        .hover(Color::srgb(0xff8222))
+                        .child(icon("calendar", Color::BLACK))
+                        .child(label("Schedule download", 13., 600., Color::BLACK))
                         .h(38.)
                         .radius(20.)
                         .on_press(|s: &mut State| s.schedule()),
@@ -426,7 +429,7 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
         }
         let mut h = row()
             .center_y()
-            .child(label(name, 18., 650., p.ink))
+            .child(label(name, 16., 650., p.ink).h(24.))
             .child(flex());
         if name == "Missed" {
             h = h.child(
@@ -443,7 +446,7 @@ pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
                         .h(86.)
                         .center()
                         .gap(12.)
-                        .child(icon("clock", p.muted))
+                        .child(icon("agenda", p.muted).size(20., 20.))
                         .child(label("No upcoming downloads", 13., 400., p.muted)),
                 )
                 .child(line(p));
@@ -539,7 +542,7 @@ pub(super) fn settings(s: &State, p: Palette, width: f32) -> El {
         .border(1., p.line)
         .radius(24.)
         .hover(p.hover)
-        .child(icon("history", p.ink).size(14., 14.))
+        .child(icon("reset", p.ink).size(14., 14.))
         .child(label("Reset defaults", 13., 500., p.ink));
     let mut save = click("save", "Save changes")
         .h(38.)
@@ -563,12 +566,11 @@ pub(super) fn settings(s: &State, p: Palette, width: f32) -> El {
         .gap(10.)
         .pt(24.)
         .pb(22.)
-        .child(label(
-            "Settings",
-            if compact { 23. } else { 30. },
-            700.,
-            p.ink,
-        ))
+        .child(if compact {
+            label("Settings", 23., 700., p.ink).font(font(23., 700.).tracking(-0.92))
+        } else {
+            heading("Settings", p).h(38.)
+        })
         .child(flex())
         .child(reset)
         .child(save);

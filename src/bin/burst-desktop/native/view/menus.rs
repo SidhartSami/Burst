@@ -7,6 +7,7 @@ pub(in crate::native) enum Menu {
     Connections,
     Theme,
     Repeat,
+    Time,
 }
 use Menu::*;
 impl Menu {
@@ -16,6 +17,7 @@ impl Menu {
             Connections => "connections",
             Theme => "theme-mode",
             Repeat => "repeat",
+            Time => "time",
         }
     }
     fn options(self) -> &'static [(&'static str, &'static str)] {
@@ -96,7 +98,9 @@ pub(super) fn sidebar(s: &State, p: Palette, menu: Menu) -> El {
     };
     let mut btn = trigger(menu, title, s, p).child(icon(menu.key(), p.ink));
     if !s.collapsed {
-        btn = btn.child(label(title, 13., 550., p.ink)).child(flex());
+        btn = btn
+            .child(label(title, 13., 550., p.ink).truncate())
+            .child(flex());
         if menu == Connections {
             btn = btn.child(label(
                 format!("{}/{}", s.ips().len(), s.interfaces.len()),
@@ -288,6 +292,7 @@ fn connections(s: &State, p: Palette, height: f32) -> El {
 pub(super) fn popup(s: &State, p: Palette, menu: Menu, height: f32) -> El {
     let sidebar = matches!(menu, Connections | Extensions);
     let body = match menu {
+        Time => time::popup(s, p),
         Connections => connections(s, p, height),
         Extensions => extensions(p),
         Theme | Repeat => {

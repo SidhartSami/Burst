@@ -54,6 +54,7 @@ struct State {
     collapsed: bool,
     menu: Option<view::Menu>,
     pinned: bool,
+    time_digit: Option<(view::time::Part, u32)>,
     startup: Option<bool>,
     fields: HashMap<String, TextEdit>,
     settings: Value,
@@ -124,6 +125,7 @@ pub(super) fn run(runtime: &Runtime) -> Result<(), Error> {
         return runtime.block_on(server)?;
     };
     let mut app = App::new(AppSpec {
+        fonts: view::FONTS,
         min_size: Some((640., 460.)),
         ..AppSpec::new("Burst", (1150., 760.), init, view::render)
     })
