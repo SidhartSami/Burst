@@ -42,3 +42,24 @@ jobs:
       - run: python tests/native_bridge.py target/debug/${{ matrix.library }} target/debug/${{ matrix.executable }}
       - run: node tests/native_desktop.mjs target/debug/burst-desktop${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: node --test tests/version.test.cjs tests/downloads.test.mjs tests/extension_setup.test.cjs
+      - uses: actions/checkout@v4
+        if: runner.os == 'Windows'
+        with:
+          ref: ce21c91905778e6d322ff3798fb51d851168ba02
+          path: previous
+          persist-credentials: false
+      - name: Test Windows upgrade and standalone installation
+        if: runner.os == 'Windows'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force target/release,previous/target/release | Out-Null
+          Copy-Item target/debug/burst-desktop.exe,target/debug/native_host.exe target/release
+          npm ci --prefix previous/frontend
+          npm run build --prefix previous/frontend
+          cargo build --locked --manifest-path previous/Cargo.toml --target-dir target --bin burst-desktop --bin native_host
+          if ($LASTEXITCODE) {exit 1}
+          Copy-Item target/debug/burst-desktop.exe,target/debug/native_host.exe previous/target/release
+          ./tests/installer.ps1

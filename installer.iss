@@ -25,6 +25,18 @@ DisableWelcomePage=no
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
+#ifdef RuneUI
+[InstallDelete]
+Type: files; Name: "{app}\frontend\dist\index.html"
+Type: files; Name: "{app}\frontend\dist\logo.png"
+Type: files; Name: "{app}\frontend\dist\assets\index-*.js"
+Type: files; Name: "{app}\frontend\dist\assets\index-*.css"
+Type: dirifempty; Name: "{app}\frontend\dist\assets"
+Type: dirifempty; Name: "{app}\frontend\dist"
+Type: dirifempty; Name: "{app}\frontend"
+Type: files; Name: "{app}\WebView2Loader.dll"
+#endif
+
 [Files]
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
 #ifndef RuneUI
