@@ -40,25 +40,33 @@ fn navigation_and_typing() {
 }
 #[test]
 fn batch_rows_are_independent() {
-    let mut state = init();
-    state.batch = vec![
-        json!({"filename":"one","url":"url"}),
-        json!({"filename":"two","url":"url"}),
-    ];
-    state.dialog = Dialog::Batch;
-    let mut ui = Ui::new(state, view::render, (1150., 760.), Env::new(true, 1.));
-    ui.frame(0.);
+    let batch = || {
+        let mut state = init();
+        state.batch = vec![
+            json!({"filename":"one","url":"url"}),
+            json!({"filename":"two","url":"url"}),
+        ];
+        state.dialog = Dialog::Batch;
+        let mut ui = Ui::new(state, view::render, (1150., 760.), Env::new(true, 1.));
+        ui.frame(0.);
+        ui
+    };
     for (query, first, second) in [
         ("TWO", false, true),
         ("UrL", true, true),
         ("missing", false, false),
         ("", true, true),
     ] {
-        ui.state.fields.entry("search".into()).or_default().text = query.into();
+        let mut ui = batch();
+        click(&mut ui, "search");
+        if !query.is_empty() {
+            ui.key(KeyEvent::from(Key::Text(query.into())));
+        }
         ui.frame(1. / 60.);
         assert_eq!(ui.find("file-0").is_some(), first);
         assert_eq!(ui.find("file-1").is_some(), second);
     }
+    let mut ui = batch();
     click(&mut ui, "file-1");
     assert_eq!(ui.state.skipped, HashSet::from([1]));
     click(&mut ui, "all");
@@ -282,6 +290,24 @@ fn dialogs_and_file_drops() {
     ui.drop_files(vec!["dropped.torrent".into()], Some((410., 360.)));
     ui.frame(0.016);
     assert_eq!(ui.state.field("url"), "dropped.torrent");
+}
+#[test]
+fn browsing_months_preserves_schedule_until_a_day_is_chosen() {
+    use chrono::{Datelike, Local, Months};
+    let mut ui = window(1280., 800., true);
+    click(&mut ui, "Schedule");
+    click(&mut ui, "today");
+    let today = Local::now().date_naive();
+    let next = today.with_day(1).unwrap() + Months::new(1);
+    assert!(ui.find("prev").is_none());
+    click(&mut ui, "next");
+    assert_eq!(ui.state.field("date"), today.to_string());
+    click(&mut ui, "prev");
+    assert_eq!(ui.state.field("date"), today.to_string());
+    click(&mut ui, "next");
+    click(&mut ui, &next.to_string());
+    assert_eq!(ui.state.field("date"), next.to_string());
+    assert_eq!(ui.state.field("calendar_cursor"), "");
 }
 #[test]
 fn schedule_and_open_settings_controls() {

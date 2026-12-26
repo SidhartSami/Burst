@@ -50,6 +50,9 @@ fn folder(path: &str) -> String {
 }
 impl State {
     pub(super) fn set(&mut self, key: &str, value: &str) {
+        if key == "date" {
+            self.fields.remove("calendar_cursor");
+        }
         self.fields
             .entry(key.into())
             .or_default()

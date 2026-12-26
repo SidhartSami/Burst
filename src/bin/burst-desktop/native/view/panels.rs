@@ -236,20 +236,32 @@ pub(super) fn card(s: &State, j: &Value, p: Palette, shared: &HashSet<&str>) -> 
 fn calendar(s: &State, p: Palette) -> El {
     let today = Local::now().date_naive();
     let chosen = s.field("date").parse::<NaiveDate>().unwrap_or(today);
-    let first = chosen.with_day(1).unwrap();
+    let cursor = s
+        .field("calendar_cursor")
+        .parse::<NaiveDate>()
+        .unwrap_or(chosen)
+        .max(today);
+    let first = cursor.with_day(1).unwrap();
     let mut grid = col().padding(28.).gap(3.).child(
         row()
             .center_y()
             .child(label(first.format("%B %Y").to_string(), 16., 700., p.ink))
             .child(flex())
-            .child(
+            .child(if first <= today {
+                el().size(32., 32.)
+                    .center()
+                    .child(icon("left", p.muted.alpha(0.4)))
+            } else {
                 tool("prev", "Previous month", "left", p).on_press(move |s: &mut State| {
-                    s.set("date", &(first - Months::new(1)).max(today).to_string())
-                }),
-            )
+                    s.set(
+                        "calendar_cursor",
+                        &(first - Months::new(1)).max(today).to_string(),
+                    )
+                })
+            })
             .child(
                 tool("next", "Next month", "right", p).on_press(move |s: &mut State| {
-                    s.set("date", &(first + Months::new(1)).to_string())
+                    s.set("calendar_cursor", &(first + Months::new(1)).to_string())
                 }),
             ),
     );
@@ -283,7 +295,7 @@ fn calendar(s: &State, p: Palette) -> El {
                     500.,
                     if selected {
                         Color::BLACK
-                    } else if date < today || date.month() != chosen.month() {
+                    } else if date < today {
                         p.muted.alpha(0.45)
                     } else {
                         p.ink
@@ -292,7 +304,23 @@ fn calendar(s: &State, p: Palette) -> El {
             if date >= today {
                 cell = cell
                     .hover(p.hover)
-                    .on_press(move |s: &mut State| s.set("date", &date.to_string()));
+                    .on_press(move |s: &mut State| s.set("date", &date.to_string()))
+                    .on_key(move |s: &mut State, event, tx| {
+                        let days = match event.key {
+                            rune::Key::Left => -1,
+                            rune::Key::Right => 1,
+                            rune::Key::Up => -7,
+                            rune::Key::Down => 7,
+                            _ => return false,
+                        };
+                        let next = date + chrono::Duration::days(days);
+                        if next >= today {
+                            let key = next.to_string();
+                            s.set("calendar_cursor", &key);
+                            tx.focus(&key, true);
+                        }
+                        true
+                    });
             }
             r = r.child(el().grow(1.).center().child(cell));
         }
