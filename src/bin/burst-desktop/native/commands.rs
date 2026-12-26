@@ -73,10 +73,14 @@ impl State {
         for (_, key, _, scale, _) in ADVANCED {
             self.set(key, &(number(&v, key) / scale).to_string());
         }
+        self.startup = None;
         self.settings = v;
     }
     pub(super) fn save(&mut self) {
         let mut patch = self.settings.clone();
+        if let Some(start) = self.startup {
+            patch["START_ON_BOOT"] = json!(start);
+        }
         if self.field("default_path").is_empty() {
             self.notice = "Choose a download folder.".into();
             return;
@@ -107,7 +111,9 @@ impl State {
         self.post("/settings", json!({"settings":patch}));
     }
     pub(super) fn reset_date(&mut self) {
-        let time = Local::now() + chrono::Duration::minutes(5);
+        use chrono::Timelike;
+        let now = Local::now();
+        let time = now + chrono::Duration::minutes((30 - now.minute() % 30) as i64);
         self.set("date", &time.format("%Y-%m-%d").to_string());
         self.set("time", &time.format("%H:%M").to_string());
         self.set("repeat", "once");
@@ -136,6 +142,10 @@ impl State {
             .collect()
     }
     pub(super) fn navigate(&mut self, page: Page) {
+        self.menu = None;
+        self.pinned = false;
+        self.verify = None;
+        self.verification = None;
         self.page = page;
         self.dialog = Dialog::None;
         self.notice.clear();
@@ -217,6 +227,11 @@ impl State {
         let quick_setting = path == "/settings"
             && method == "POST"
             && body["settings"].get("DOWNLOAD_PATH").is_none();
+        let check = if path == "/verify-checksum" {
+            self.verify.clone().map(|id| (id, val(&body, "expected")))
+        } else {
+            None
+        };
         let url = val(&body, "url");
         b.runtime.spawn(async move {
             let result = api::dispatch(&b.engine, method, &path, &query, body)
@@ -228,6 +243,10 @@ impl State {
                     return;
                 }
                 match result {
+                    Ok(v) if check.is_some() => {
+                        s.verification = check.map(|(job, hash)| (job, hash, v));
+                    }
+                    Err(_) if path == "/speedtest" => {}
                     Ok(mut v) if quick_setting => s.settings = v["settings"].take(),
                     Ok(v) => s.response(&path, v),
                     Err(_) if path == "/url-type" => s.start(),
@@ -270,24 +289,21 @@ impl State {
                 self.set("url", "");
                 self.set("path", &folder(&val(&self.settings, "DOWNLOAD_PATH")));
             }
-            "/speedtest" => self.interfaces = list(&v, "results"),
+            "/speedtest" => {
+                for result in list(&v, "results") {
+                    if let Some(i) = self
+                        .interfaces
+                        .iter_mut()
+                        .find(|i| i["ip_address"] == result["ip_address"])
+                    {
+                        i["speed_mb_s"] = result["speed_mb_s"].clone();
+                    }
+                }
+            }
             "/history" => self.history = list(&v, "history"),
             "/file" | "/history/clear" => {
                 self.notice = "Done".into();
                 self.get("/history");
-            }
-            "/verify-checksum" => {
-                self.notice = format!(
-                    "{} · {} · {}",
-                    if v["match"] == true {
-                        "Checksum matches"
-                    } else {
-                        "Checksum mismatch"
-                    },
-                    val(&v, "algorithm"),
-                    val(&v, "actual")
-                );
-                self.dialog = Dialog::None;
             }
             "/settings" | "/settings/reset" => self.apply_settings(v["settings"].clone()),
             "/schedule" => {

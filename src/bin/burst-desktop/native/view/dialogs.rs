@@ -16,70 +16,85 @@ fn finish(s: &mut State) {
         s.submit();
     }
 }
-fn browsers(p: Palette, onboarding: bool) -> El {
-    let mut buttons = col().gap(12.);
-    for (title, link) in [
-        ("Add to Chrome / Edge", CHROME),
-        ("Add to Firefox / Zen", FIREFOX),
-    ] {
-        buttons = buttons.child(button(title, title, false, p).h(48.).on_press(
-            move |s: &mut State| {
-                if let Err(e) = open::that_detached(link) {
-                    s.notice = e.to_string();
-                }
-                if onboarding {
-                    finish(s)
-                } else {
-                    s.dialog = Dialog::None
-                }
-            },
-        ));
-    }
-    buttons
-}
 fn welcome(s: &State, p: Palette, compact: bool) -> El {
     let first = s.dialog == Dialog::Welcome;
-    let title = if first {
-        "Welcome to Burst"
+    let mut content = col().w(480.).max_w_full().child(
+        logo(if compact { 64. } else { 120. })
+            .self_center()
+            .mb(if compact { 12. } else { 40. }),
+    );
+    let titles: &[&str] = if first {
+        &["Welcome to Burst"]
     } else {
-        "Download faster from your browser"
+        &["Download faster from your", "browser"]
     };
-    let copy = if first {
-        "The download manager that uses all your connections at once."
+    for t in titles {
+        content = content.child(
+            el().h(if compact { 34. } else { 48. })
+                .center()
+                .child(label(*t, if compact { 24. } else { 32. }, 800., p.ink)),
+        )
+    }
+    let copy: &[&str] = if first {
+        &["The download manager that uses all your connections at once."]
     } else {
-        "Choose your browser to install the optional extension. Keep Burst open, then right-click a link and choose “Download with Burst”."
+        &[
+            "Choose your browser to install the optional extension. Keep Burst",
+            "open, then right-click a link and choose “Download with Burst”.",
+        ]
     };
-    let mut content = col()
-        .w(480.)
-        .max_w_full()
-        .gap(16.)
-        .child(
-            logo(if compact { 64. } else { 120. })
-                .self_center()
-                .mb(if compact { 0. } else { 24. }),
-        )
-        .child(
-            label(title, if compact { 24. } else { 32. }, 800., p.ink)
-                .wrap()
-                .self_center(),
-        )
-        .child(
-            label(copy, 16., 400., p.muted)
-                .wrap()
-                .mb(if compact { 4. } else { 24. }),
-        );
+    let mut desc = col().mt(16.).mb(if compact { 16. } else { 48. });
+    for t in copy {
+        desc = desc.child(el().center().h(25.6).child(label(*t, 16., 400., p.muted)))
+    }
+    content = content.child(desc);
     if first {
         content = content.child(
-            button("get-started", "Get Started →", true, p)
+            click("get-started", "Get Started")
                 .h(52.)
+                .radius(10.)
+                .fill(p.orange)
+                .hover(Color::srgb(0xff8222))
+                .child(label("Get Started →", 16., 700., Color::srgb(0x191108)))
                 .on_press(|s: &mut State| s.dialog = Dialog::Extensions),
         );
     } else {
-        content = content.child(browsers(p, true)).child(
-            button("skip", "Skip for now", false, p)
+        let mut actions = row().gap(16.);
+        for (title, link, color, hover) in [
+            ("Add to Chrome / Edge", CHROME, 0x4285f4, 0x3367d6),
+            ("Add to Firefox / Zen", FIREFOX, 0xff7139, 0xe65c2b),
+        ] {
+            actions = actions.child(
+                click(title, title)
+                    .grow(1.)
+                    .gap(10.)
+                    .h(48.)
+                    .radius(8.)
+                    .fill(Color::srgb(color))
+                    .hover(Color::srgb(hover))
+                    .child(menus::browser_icon(link == CHROME, 20.))
+                    .child(label(title, 14., 600., Color::WHITE))
+                    .on_press(move |s: &mut State| match open::that_detached(link) {
+                        Ok(_) => finish(s),
+                        Err(e) => s.notice = e.to_string(),
+                    }),
+            );
+        }
+        content = content.child(actions).child(
+            click("skip", "Skip for now")
+                .mt(if compact { 12. } else { 32. })
+                .h(21.)
                 .self_center()
+                .child(
+                    col()
+                        .child(label("Skip for now", 14., 400., p.muted.alpha(0.7)))
+                        .child(line(p)),
+                )
                 .on_press(finish),
         );
+    }
+    if !s.notice.is_empty() {
+        content = content.child(label(&s.notice, 12., 450., p.orange).wrap())
     }
     col()
         .key("onboarding")
@@ -89,62 +104,6 @@ fn welcome(s: &State, p: Palette, compact: bool) -> El {
         .fill(p.bg)
         .center()
         .child(content)
-}
-fn connections(s: &State, p: Palette) -> El {
-    let mut list = col()
-        .gap(10.)
-        .child(label("For new downloads", 13., 400., p.muted));
-    for i in &s.interfaces {
-        let ip = val(i, "ip_address");
-        let key = ip.clone();
-        let enabled = !s.excluded.contains(&ip);
-        let rate = number(&s.limits, &ip) / 1048576.;
-        let limit = if rate > 0. {
-            format!("{rate} MB/s")
-        } else {
-            "Set limit".into()
-        };
-        list = list.child(line(p)).child(
-            row()
-                .key(ip.clone())
-                .center_y()
-                .gap(8.)
-                .child(
-                    col()
-                        .grow(1.)
-                        .child(label(val(i, "name"), 14., 600., p.ink).truncate())
-                        .child(label(
-                            format!("{} · {:.2} MB/s", ip, number(i, "speed_mb_s")),
-                            12.,
-                            400.,
-                            p.muted,
-                        )),
-                )
-                .child(
-                    button("limit", &limit, false, p).on_press(move |s: &mut State| {
-                        s.set("limit", &rate.to_string());
-                        s.dialog = Dialog::Limit(key.clone());
-                    }),
-                )
-                .child(
-                    button("enable", if enabled { "On" } else { "Off" }, enabled, p).on_press(
-                        move |s: &mut State| {
-                            if !s.excluded.remove(&ip) {
-                                if s.ips().len() == 1 {
-                                    s.notice = "Keep at least one connection enabled.".into()
-                                } else {
-                                    s.excluded.insert(ip.clone());
-                                }
-                            }
-                        },
-                    ),
-                ),
-        );
-    }
-    list.child(
-        button("speed", "Test speeds", false, p)
-            .on_press(|s: &mut State| s.post("/speedtest", json!({}))),
-    )
 }
 fn batch(s: &State, p: Palette) -> El {
     let query = s.field("search").to_lowercase();
@@ -339,8 +298,7 @@ pub(super) fn overlay(s: &State, p: Palette, compact: bool) -> El {
     let (title, body) =
         match &s.dialog {
             Dialog::Welcome | Dialog::Extensions => return welcome(s, p, compact),
-            Dialog::Browsers => ("Extensions", browsers(p, false)),
-            Dialog::Connections => ("Connections", connections(s, p)),
+
             Dialog::Batch => ("Batch download", batch(s, p)),
             Dialog::Html => (
                 "This link is a webpage",
@@ -352,23 +310,6 @@ pub(super) fn overlay(s: &State, p: Palette, compact: bool) -> El {
                     .child(button("direct", "Download directly", false, p).on_press(State::start)),
             ),
             Dialog::Torrent(id) => ("Add Torrent", torrent(s, id, p)),
-            Dialog::Verify(file) => {
-                let file = file.clone();
-                (
-                    "Verify checksum",
-                    col()
-                        .gap(12.)
-                        .child(field(s, "hash", "MD5, SHA-1 or SHA-256", p))
-                        .child(button("verify-now", "Verify", true, p).on_press(
-                            move |s: &mut State| {
-                                s.post(
-                                    "/verify-checksum",
-                                    json!({"file_path":file,"expected":s.field("hash")}),
-                                )
-                            },
-                        )),
-                )
-            }
             Dialog::Limit(ip) => {
                 let ip = ip.clone();
                 (
@@ -382,7 +323,7 @@ pub(super) fn overlay(s: &State, p: Palette, compact: bool) -> El {
                                 match s.field("limit").parse::<f64>() {
                                     Ok(n) if n >= 0. && (n * 1048576.).is_finite() => {
                                         s.limits[&ip] = json!(n * 1048576.);
-                                        s.dialog = Dialog::Connections;
+                                        s.dialog = Dialog::None;
                                     }
                                     _ => s.notice = "Enter a valid speed.".into(),
                                 }

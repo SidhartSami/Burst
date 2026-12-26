@@ -27,10 +27,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
+#ifndef RuneUI
 #ifdef WebView2Loader
 Source: "{#WebView2Loader}"; DestName: "WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
 #endif
 Source: "frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs
+#endif
 Source: "vendor\librqbit\LICENSE"; DestDir: "{app}"; DestName: "librqbit-LICENSE.txt"; Flags: ignoreversion
 Source: "complete.wav"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.png"; DestDir: "{app}"; Flags: ignoreversion

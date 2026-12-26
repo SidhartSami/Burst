@@ -13,7 +13,19 @@ use std::{
 
 const REPO: &str = "SidhartSami/Burst";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
+// Keep the two release sets disjoint. A Rune client must never replace
+// its executable with a WebView binary missing its matching web assets.
+#[cfg(feature = "native-ui")]
+const PREFIX: &str = "burst-rune-win-x64-";
+#[cfg(not(feature = "native-ui"))]
 const PREFIX: &str = "burst-win-x64-";
+const CORE_FILES: &[&str] = &[
+    "Burst.exe",
+    "native_host.exe",
+    "logo.ico",
+    "logo.png",
+    "complete.wav",
+];
 const PREVIEW: bool = false;
 
 fn numbers(s: &str) -> Option<[u32; 3]> {
@@ -35,8 +47,13 @@ fn next(v: &Value) -> Option<&str> {
 }
 fn destination(name: &str) -> Option<PathBuf> {
     let file = name.strip_prefix(PREFIX)?;
+    if CORE_FILES.contains(&file) {
+        return Some(file.into());
+    }
+    #[cfg(feature = "native-ui")]
+    return None;
+    #[cfg(not(feature = "native-ui"))]
     Some(match file {
-        "Burst.exe" | "native_host.exe" | "logo.ico" | "logo.png" | "complete.wav" => file.into(),
         "ui-index.html" | "ui-logo.png" => Path::new("frontend/dist").join(&file[3..]),
         _ => {
             let asset = file.strip_prefix("asset-")?;
@@ -104,26 +121,27 @@ fn plan(root: &Path, release: &Value) -> Result<Vec<FileSpec>, Error> {
             size,
         });
     }
-    for required in [
-        "burst.exe",
-        "native_host.exe",
-        "ui-index.html",
-        "ui-logo.png",
-        "logo.ico",
-        "logo.png",
-        "complete.wav",
-    ] {
-        if !seen.contains(&format!("{PREFIX}{required}")) {
+    for name in CORE_FILES {
+        if !seen.contains(&format!("{PREFIX}{}", name.to_ascii_lowercase())) {
             return Err("The Windows update is incomplete".into());
         }
     }
-    for ext in [".js", ".css"] {
-        if !seen.iter().any(|f| f.ends_with(ext)) {
-            return Err("Missing UI assets".into());
+    #[cfg(not(feature = "native-ui"))]
+    {
+        for required in ["ui-index.html", "ui-logo.png"] {
+            if !seen.contains(&format!("{PREFIX}{required}")) {
+                return Err("The Windows update is incomplete".into());
+            }
         }
+        for ext in [".js", ".css"] {
+            if !seen.iter().any(|f| f.ends_with(ext)) {
+                return Err("Missing UI assets".into());
+            }
+        }
+        files.sort_by_key(|f| f.path.ends_with("index.html"));
     }
-    // Publish the entry point last so its resources are already in place.
-    files.sort_by_key(|f| f.path.ends_with("index.html"));
+    #[cfg(feature = "native-ui")]
+    files.sort_by_key(|f| f.path.ends_with("Burst.exe"));
     Ok(files)
 }
 fn stage(spec: &FileSpec, input: impl Read, path: &Path) -> Result<(), Error> {
@@ -229,10 +247,27 @@ fn run(app: App, requested: Option<String>) -> Result<Value, Error> {
     let root = exe.parent().ok_or("Missing installation directory")?;
     let packaged = cfg!(all(windows, target_arch = "x86_64"))
         && exe.file_name() == Some(std::ffi::OsStr::new("Burst.exe"))
-        && root.join("frontend/dist/index.html").is_file();
+        && if cfg!(feature = "native-ui") {
+            root.join("native_host.exe").is_file()
+        } else {
+            root.join("frontend/dist/index.html").is_file()
+        };
     if !packaged {
         if requested.is_some() {
             return Err("This package requires a manual update".into());
+        }
+        return Ok(json!({"available":true,"version":version,"manual":true}));
+    }
+    #[cfg(feature = "native-ui")]
+    if !release["assets"].as_array().is_some_and(|assets| {
+        assets.iter().any(|a| {
+            a["name"]
+                .as_str()
+                .is_some_and(|name| name.starts_with(PREFIX))
+        })
+    }) {
+        if requested.is_some() {
+            return Err("This release requires a manual update".into());
         }
         return Ok(json!({"available":true,"version":version,"manual":true}));
     }
@@ -317,22 +352,26 @@ mod tests {
         let root = tmp.path();
         let hash = digest(&b"original"[..]).unwrap();
         let mut list = Vec::new();
-        for name in [
-            "Burst.exe",
-            "native_host.exe",
-            "logo.ico",
-            "logo.png",
-            "complete.wav",
+        let names = CORE_FILES.iter().copied();
+        #[cfg(not(feature = "native-ui"))]
+        let names = names.chain([
             "ui-index.html",
             "ui-logo.png",
             "asset-index-hash.js",
             "asset-index-hash.css",
-        ] {
+        ]);
+        for name in names {
             let name = format!("{PREFIX}{name}");
             let path = root.join(destination(&name).unwrap());
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, b"original").unwrap();
             list.push(json!({"name":name,"size":8,"digest":format!("sha256:{hash}")}));
+        }
+        assert!(plan(root, &json!({"assets": &list[1..]})).is_err());
+        #[cfg(feature = "native-ui")]
+        {
+            assert!(destination("burst-win-x64-Burst.exe").is_none());
+            assert!(destination(&format!("{PREFIX}ui-index.html")).is_none());
         }
         let release = json!({"assets":list});
         assert!(plan(root, &release).unwrap().is_empty());

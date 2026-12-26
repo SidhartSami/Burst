@@ -30,12 +30,11 @@ enum Dialog {
     None,
     Welcome,
     Extensions,
-    Connections,
-    Browsers,
+
     Batch,
     Html,
     Torrent(String),
-    Verify(String),
+
     Confirm(String, String),
     Limit(String),
 }
@@ -53,9 +52,14 @@ struct State {
     page: Page,
     dialog: Dialog,
     collapsed: bool,
+    menu: Option<view::Menu>,
+    pinned: bool,
+    startup: Option<bool>,
     fields: HashMap<String, TextEdit>,
     settings: Value,
     history: Vec<Value>,
+    verify: Option<String>,
+    verification: Option<(String, String, Value)>,
     schedules: Vec<Value>,
     missed: Vec<Value>,
     interfaces: Vec<Value>,
@@ -155,6 +159,7 @@ pub(super) fn run(runtime: &Runtime) -> Result<(), Error> {
         let mut s = init();
         s.backend = Some(backend.clone());
         s.apply_settings(initial.clone());
+        s.get("/history");
         if s.settings["ONBOARDING_COMPLETE"] != true {
             s.dialog = Dialog::Welcome
         }
@@ -215,7 +220,7 @@ impl Backend {
                             let item=data.clone();
                             self.window.update(move |s,_|{
                                 if item["status"]=="failed" {s.notice=format!("{} · {}",val(&item,"filename"),val(&item,"error"));}
-                                if s.page==Page::History{s.get("/history");}
+                                s.get("/history");
                             });
                         },
                         _=>continue
@@ -227,6 +232,11 @@ impl Backend {
                             last_interfaces=interfaces.clone();
                             self.window.update(move|s,_|s.interfaces=interfaces);
                         }
+                    }
+                    if count%40==1{
+                        self.window.update_if(|s,_|{
+                            if s.menu==Some(view::Menu::Connections){s.post("/speedtest",json!({}));true}else{false}
+                        });
                     }
                     if count%120==0 {self.window.update_if(|s,_|s.page==Page::Schedule);}
                     if count%2==0{

@@ -35,7 +35,7 @@ fn navigation_and_typing() {
         click(&mut ui, "collapse");
         assert!(ui.state.collapsed);
         click(&mut ui, "connections");
-        assert!(ui.state.dialog == Dialog::Connections);
+        assert_eq!(ui.state.menu, Some(view::Menu::Connections));
     }
 }
 #[test]
@@ -157,6 +157,19 @@ fn download_from_native_input_through_engine_and_verify_history() {
         std::fs::read(directory.path().join("sample.bin")).unwrap(),
         b"Burst test data"
     );
+    click(&mut ui, "verify");
+    assert!(ui.find("modal").is_none());
+    ui.state.set("hash", &"0".repeat(64));
+    click(&mut ui, "verify-now");
+    wait_for(&mut ui, |s| s.verification.is_some());
+    assert!(ui.find("again").is_some());
+    let digest = val(&ui.state.verification.as_ref().unwrap().2, "actual");
+    assert_eq!(digest.len(), 64);
+    ui.state.set("hash", &digest);
+    click(&mut ui, "verify-now");
+    wait_for(&mut ui, |s| s.verification.is_some());
+    assert_eq!(ui.state.verification.as_ref().unwrap().2["match"], true);
+    assert!(ui.find("delete").is_none());
     click(&mut ui, "clear");
     click(&mut ui, "confirm");
     wait_for(&mut ui, |s| s.history.is_empty());
@@ -164,6 +177,7 @@ fn download_from_native_input_through_engine_and_verify_history() {
     click(&mut ui, "Settings");
     wait_for(&mut ui, |s| s.pending.is_empty());
     ui.state.set("default_path", "unsaved");
+    click(&mut ui, "theme-mode");
     click(&mut ui, "light");
     wait_for(&mut ui, |s| s.pending.is_empty());
     assert_eq!(ui.state.settings["THEME_MODE"], "light");
@@ -181,4 +195,116 @@ fn snapshots_skip_unopened_torrent_lists() {
     assert_eq!(snapshot(&item, Some("a"))["files"], item["files"]);
     item["wait_for_selection"] = true.into();
     assert_eq!(snapshot(&item, None)["files"], item["files"]);
+}
+#[test]
+fn sidebar_hover_pin_and_dismiss() {
+    use view::Menu;
+    for collapsed in [false, true] {
+        let mut ui = window(1150., 760., true);
+        ui.state.interfaces = vec![
+            json!({"name":"Wi-Fi","ip_address":"192.0.2.1"}),
+            json!({"name":"Ethernet","ip_address":"192.0.2.2"}),
+        ];
+        if collapsed {
+            click(&mut ui, "collapse");
+        }
+        for (key, item, menu) in [
+            ("extensions", "Chrome / Edge", Menu::Extensions),
+            ("connections", "limit", Menu::Connections),
+        ] {
+            let (x, y) = ui.find(key).unwrap();
+            ui.pointer_move(x, y);
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, Some(menu));
+            assert!(ui.find("modal").is_none());
+            let (a, b) = ui.find(item).unwrap();
+
+            ui.pointer_move(a, b);
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, Some(menu), "leaving trigger for popup");
+            ui.pointer_move(550., 400.);
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, None, "leaving popup");
+            ui.pointer_move(x, y);
+            ui.frame(0.016);
+            click(&mut ui, key);
+            ui.pointer_move(550., 400.);
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, Some(menu), "pinned");
+            ui.pointer_down(550., 400.);
+            ui.pointer_up(550., 400.);
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, None, "outside press");
+            ui.pointer_move(x, y);
+            ui.frame(0.016);
+            ui.key(KeyEvent::from(Key::Escape));
+            ui.frame(0.016);
+            assert_eq!(ui.state.menu, None, "escape");
+            ui.pointer_move(550., 400.);
+            ui.frame(0.016);
+        }
+    }
+}
+#[test]
+fn dialogs_and_file_drops() {
+    let mut ui = window(1150., 760., false);
+    let original = ui.state.field("path");
+    click(&mut ui, "browse-path");
+    assert!(ui.file_dialog().is_some());
+    ui.resolve_file_dialog(None).unwrap();
+    ui.frame(0.016);
+    assert_eq!(ui.state.field("path"), original);
+    let dir = tempfile::tempdir().unwrap();
+    click(&mut ui, "browse-path");
+    ui.resolve_file_dialog(Some(dir.path().into())).unwrap();
+    ui.frame(0.016);
+    assert_eq!(std::path::Path::new(&ui.state.field("path")), dir.path());
+    click(&mut ui, "pick");
+    assert!(ui.file_dialog().is_some());
+    let picked = dir.path().join("sample.torrent");
+    ui.resolve_file_dialog(Some(picked.clone())).unwrap();
+    ui.frame(0.016);
+    assert_eq!(ui.state.field("url"), picked.to_string_lossy());
+    ui.drop_files(vec!["ignored.txt".into()], Some((410., 360.)));
+    ui.frame(0.016);
+    assert_eq!(ui.state.field("url"), picked.to_string_lossy());
+    ui.drop_files(vec!["dropped.torrent".into()], Some((410., 360.)));
+    ui.frame(0.016);
+    assert_eq!(ui.state.field("url"), "dropped.torrent");
+}
+#[test]
+fn schedule_and_open_settings_controls() {
+    for (w, h) in [(1280., 800.), (640., 460.)] {
+        let mut ui = window(w, h, true);
+        click(&mut ui, "Schedule");
+        click(&mut ui, "repeat");
+        assert_eq!(ui.state.menu, Some(view::Menu::Repeat));
+        click(&mut ui, "weekly");
+        assert_eq!(ui.state.field("repeat"), "weekly");
+        click(&mut ui, "Settings");
+        click(&mut ui, "theme-mode");
+        assert!(ui.find("system").is_some());
+        ui.key(KeyEvent::from(Key::Escape));
+        ui.frame(0.016);
+        assert_eq!(ui.state.menu, None);
+        click(&mut ui, "START_ON_BOOT");
+        assert_eq!(ui.state.startup, Some(false));
+        assert_eq!(ui.state.settings["START_ON_BOOT"], true);
+    }
+}
+#[cfg(windows)]
+#[test]
+fn tray_and_magnet_share_the_show_event() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = jobs::Manager::open(temp.path().into(), 0).unwrap();
+    let mut rx = app.events.subscribe();
+    for link in [
+        None,
+        Some("magnet:?xt=urn:btih:0123456789012345678901234567890123456789"),
+    ] {
+        super::super::platform::show_link(&app, link).unwrap();
+        let event = rx.try_recv().unwrap();
+        assert_eq!(event["type"], "show_window");
+        assert_eq!(event["data"]["magnet"].as_str(), link);
+    }
 }

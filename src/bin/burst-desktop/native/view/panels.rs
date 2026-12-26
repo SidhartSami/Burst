@@ -9,9 +9,6 @@ fn panel(p: Palette) -> El {
         .border(1., p.line)
         .gap(14.)
 }
-fn page(key: &str) -> El {
-    scroll(key).px(36.).py(24.).gap(18.)
-}
 fn toggle(set: &mut HashSet<String>, key: &str) {
     if !set.remove(key) {
         set.insert(key.into());
@@ -224,135 +221,45 @@ pub(super) fn card(s: &State, j: &Value, p: Palette) -> El {
     )
 }
 
-pub(super) fn history(s: &State, p: Palette) -> El {
-    let mut header = row().center_y().child(heading("History", p)).child(flex());
-    if !s.history.is_empty() {
-        header = header.child(button("clear", "Clear History", false, p).on_press(
-            |s: &mut State| s.dialog = Dialog::Confirm("Clear History".into(), String::new()),
-        ));
-    }
-    let mut list = page("history").child(header);
-    if s.history.is_empty() {
-        return list.child(
-            label("No completed downloads yet.", 13., 400., p.muted)
-                .mt(40.)
-                .self_center(),
-        );
-    }
-    let mut day = String::new();
-    for j in &s.history {
-        let stamp = chrono::DateTime::from_timestamp(number(j, "finished_at") as i64, 0)
-            .unwrap_or_default()
-            .with_timezone(&Local);
-        let date = stamp.format("%A, %B %e").to_string();
-        if day != date {
-            day = date;
-            list = list.child(label(&day, 13., 650., p.muted));
-        }
-        let path = val(j, "output_path");
-        let file = path.clone();
-        let url = jobs::source(j).to_owned();
-        let mut entry = row()
-            .key(val(j, "job_id"))
-            .center_y()
-            .gap(8.)
-            .fill(p.panel)
-            .radius(12.)
-            .padding(14.)
-            .child(icon(
-                if j["status"] == "completed" {
-                    "check"
-                } else {
-                    "close"
-                },
-                if j["status"] == "completed" {
-                    Color::srgb(0x19ad68)
-                } else {
-                    p.orange
-                },
-            ))
-            .child(
-                col()
-                    .grow(1.)
-                    .gap(4.)
-                    .child(label(val(j, "filename"), 14., 650., p.ink).truncate())
-                    .child(label(&path, 12., 400., p.muted).truncate_middle())
-                    .child(
-                        label(
-                            format!(
-                                "{}   ·   {}   ·   {}  {}",
-                                stamp.format("%H:%M"),
-                                bytes(number(j, "total_downloaded")),
-                                val(j, "status"),
-                                val(j, "error")
-                            ),
-                            12.,
-                            400.,
-                            p.muted,
-                        )
-                        .truncate(),
-                    ),
-            );
-        if j["status"] == "completed" && j["type"] != "torrent" {
-            entry = entry
-                .child(
-                    button("verify", "Verify", false, p).on_press(move |s: &mut State| {
-                        s.set("hash", "");
-                        s.dialog = Dialog::Verify(file.clone())
-                    }),
-                )
-                .child(
-                    button("delete", "Delete", false, p).on_press(move |s: &mut State| {
-                        s.dialog = Dialog::Confirm("Delete file".into(), path.clone())
-                    }),
-                );
-        }
-        list = list.child(
-            entry.child(
-                button("again", "Re-download", false, p).on_press(move |s: &mut State| {
-                    s.navigate(Page::Active);
-                    s.set("url", &url);
-                    s.submit();
-                }),
-            ),
-        );
-    }
-    list
-}
 fn calendar(s: &State, p: Palette) -> El {
     let today = Local::now().date_naive();
     let chosen = s.field("date").parse::<NaiveDate>().unwrap_or(today);
     let first = chosen.with_day(1).unwrap();
-    let mut grid = col().w(290.).gap(6.).child(
+    let mut grid = col().padding(28.).gap(3.).child(
         row()
             .center_y()
             .child(label(first.format("%B %Y").to_string(), 16., 700., p.ink))
             .child(flex())
             .child(
-                tool("prev", "Previous month", "up", p).on_press(move |s: &mut State| {
+                tool("prev", "Previous month", "left", p).on_press(move |s: &mut State| {
                     s.set("date", &(first - Months::new(1)).max(today).to_string())
                 }),
             )
             .child(
-                tool("next", "Next month", "down", p).on_press(move |s: &mut State| {
+                tool("next", "Next month", "right", p).on_press(move |s: &mut State| {
                     s.set("date", &(first + Months::new(1)).to_string())
                 }),
             ),
     );
     let mut days = row();
-    for name in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] {
-        days = days.child(el().center().w(40.).child(label(name, 12., 550., p.muted)));
+    for name in ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] {
+        days = days.child(
+            el().center()
+                .grow(1.)
+                .h(34.)
+                .child(label(name, 12., 550., p.muted)),
+        );
     }
     grid = grid.child(days);
-    let start = first - Days::new(first.weekday().num_days_from_monday() as u64);
+    let start = first - Days::new(first.weekday().num_days_from_sunday() as u64);
     for week in 0..6 {
         let mut r = row();
         for n in 0..7 {
             let date = start + Days::new(week * 7 + n);
             let selected = date == chosen;
             let mut cell = click(&date.to_string(), &date.to_string())
-                .size(40., 34.)
-                .radius(10.)
+                .size(34., 34.)
+                .radius(17.)
                 .fill(if selected {
                     p.orange
                 } else {
@@ -375,77 +282,144 @@ fn calendar(s: &State, p: Palette) -> El {
                     .hover(p.hover)
                     .on_press(move |s: &mut State| s.set("date", &date.to_string()));
             }
-            r = r.child(cell);
+            r = r.child(el().grow(1.).center().child(cell));
         }
         grid = grid.child(r);
     }
     grid.child(
         row()
-            .gap(6.)
-            .child(button("today", "Today", false, p).on_press(|s: &mut State| s.day(0)))
-            .child(button("tomorrow", "Tomorrow", false, p).on_press(|s: &mut State| s.day(1))),
+            .mt(12.)
+            .gap(10.)
+            .child(
+                button("today", "Today", false, p)
+                    .grow(1.)
+                    .h(32.)
+                    .on_press(|s: &mut State| s.day(0)),
+            )
+            .child(
+                button("tomorrow", "Tomorrow", false, p)
+                    .grow(1.)
+                    .h(32.)
+                    .on_press(|s: &mut State| s.day(1)),
+            ),
     )
 }
-pub(super) fn schedule(s: &State, p: Palette, compact: bool) -> El {
-    let mut form = col()
-        .grow(1.)
-        .gap(12.)
-        .child(label("Download link", 13., 600., p.ink))
-        .child(field(
-            s,
-            "schedule_url",
-            "Paste a file URL or magnet link",
-            p,
-        ))
-        .child(label("Save to", 13., 600., p.ink))
-        .child(
-            row()
-                .gap(6.)
-                .center_y()
-                .child(field(s, "schedule_path", "Choose a folder", p).grow(1.))
-                .child(browse("schedule_path", p)),
-        )
-        .child(label("Start date and time", 13., 600., p.ink))
-        .child(
-            row()
-                .gap(8.)
-                .child(field(s, "date", "YYYY-MM-DD", p).grow(1.))
-                .child(field(s, "time", "HH:MM", p).w(100.)),
-        );
-    let mut options = row()
-        .gap(6.)
-        .center_y()
-        .child(label("Repeat", 13., 550., p.muted));
-    for (v, title) in [("once", "Once"), ("daily", "Daily"), ("weekly", "Weekly")] {
+pub(super) fn schedule(s: &State, p: Palette, width: f32) -> El {
+    let compact = width < 820.;
+    let gutter = (width * 0.034).clamp(16., 36.);
+    let inner = width - 2. * gutter;
+    let clock = Local::now();
+    let date = s.field("date");
+    let today = clock.date_naive().to_string();
+    let label_date = if date == today { "Today" } else { &date };
+    let time = s.field("time");
+    let time_label = chrono::NaiveTime::parse_from_str(&time, "%H:%M")
+        .map(|t| t.format("%-I:%M %p").to_string())
+        .unwrap_or_else(|_| time.clone());
+    let option_width = if compact {
+        (inner - 56.) / 3.
+    } else {
+        (inner - (inner * 0.39) - 74.) / 2.
+    };
+    let mut options = row().gap(if compact { 8. } else { 16. });
+    if compact {
         options = options.child(
-            button(v, title, s.field("repeat") == v, p)
-                .px(9.)
-                .on_press(move |s: &mut State| s.set("repeat", v)),
-        );
+            col()
+                .grow(1.)
+                .gap(8.)
+                .child(label("Start date", 13., 550., p.ink))
+                .child(field(s, "date", "YYYY-MM-DD", p).fill(p.bg).px(6.)),
+        )
     }
-    form = form.child(options).child(
-        button("schedule-add", "Schedule download", true, p)
-            .self_end()
-            .on_press(|s: &mut State| s.schedule()),
-    );
-    let mut body = page("schedule")
+    options = options
+        .child(
+            col()
+                .grow(1.)
+                .gap(8.)
+                .child(label("Start time", 13., 550., p.ink))
+                .child(
+                    row()
+                        .h(40.)
+                        .center_y()
+                        .fill(p.bg)
+                        .border(1., p.line)
+                        .radius(9.)
+                        .child(
+                            field(s, "time", "HH:MM", p)
+                                .grow(1.)
+                                .px(10.)
+                                .border(0., p.line),
+                        )
+                        .child(icon("clock", p.ink).mr(10.)),
+                ),
+        )
+        .child(
+            col()
+                .w(option_width)
+                .gap(8.)
+                .child(label("Repeat", 13., 550., p.ink))
+                .child(menus::dropdown(s, p, Menu::Repeat, option_width)),
+        );
+    let mut form = col()
+        .padding(if compact { 18. } else { 28. })
+        .child(label("Download link", 13., 550., p.ink).h(19.).mb(7.))
         .child(
             row()
+                .fill(p.bg)
+                .border(1., p.line)
+                .radius(9.)
+                .center_y()
+                .child(icon("link", p.muted).ml(12.))
+                .child(
+                    field(s, "schedule_url", "Paste a file URL or magnet link", p)
+                        .grow(1.)
+                        .px(10.)
+                        .border(0., p.bg),
+                ),
+        )
+        .child(label("Save to", 13., 550., p.ink).mt(28.).h(19.).mb(7.))
+        .child(folder_field(s, "schedule_path", p, 40.))
+        .child(options.mt(28.))
+        .child(line(p).mt(28.).mb(18.))
+        .child(
+            row()
+                .center_y()
+                .child(label(format!("{label_date} · {time_label}"), 12., 400., p.muted).truncate())
+                .child(flex())
+                .child(
+                    button("schedule-add", "Schedule download", true, p)
+                        .h(38.)
+                        .radius(20.)
+                        .on_press(|s: &mut State| s.schedule()),
+                ),
+        );
+    if !compact {
+        form = row()
+            .child(calendar(s, p).w(inner * 0.39))
+            .child(el().w(1.).fill(p.line))
+            .child(form.grow(1.))
+    }
+    let mut body = scroll("schedule")
+        .px(gutter)
+        .pb(gutter)
+        .child(
+            row()
+                .h(84.)
                 .center_y()
                 .child(heading("Schedule", p))
                 .child(flex())
-                .child(label(
-                    Local::now().format("Local time · %H:%M").to_string(),
-                    13.,
-                    500.,
-                    p.muted,
-                )),
+                .child(icon("clock", p.muted))
+                .child(
+                    label(
+                        clock.format("Local time · %-I:%M %p").to_string(),
+                        13.,
+                        400.,
+                        p.muted,
+                    )
+                    .ml(8.),
+                ),
         )
-        .child(panel(p).child(if compact {
-            form.grow(0.)
-        } else {
-            row().gap(24.).child(calendar(s, p)).child(form)
-        }));
+        .child(form.fill(p.panel).radius(16.).border(1., p.line).mb(26.));
     for (name, entries) in [("Missed", &s.missed), ("Upcoming", &s.schedules)] {
         if name == "Missed" && entries.is_empty() {
             continue;
@@ -460,7 +434,20 @@ pub(super) fn schedule(s: &State, p: Palette, compact: bool) -> El {
                     .on_press(|s: &mut State| s.request("DELETE", "/schedules/missed", json!({}))),
             );
         }
-        body = body.child(h);
+        body = body.child(h.mb(12.));
+        if entries.is_empty() {
+            body = body
+                .child(line(p))
+                .child(
+                    row()
+                        .h(86.)
+                        .center()
+                        .gap(12.)
+                        .child(icon("clock", p.muted))
+                        .child(label("No upcoming downloads", 13., 400., p.muted)),
+                )
+                .child(line(p));
+        }
         for item in entries {
             let url = val(item, "url");
             let path = val(item, "output_path");
@@ -496,95 +483,237 @@ pub(super) fn schedule(s: &State, p: Palette, compact: bool) -> El {
     }
     body
 }
-pub(super) fn settings(s: &State, p: Palette) -> El {
-    let mut general = panel(p).child(label("General", 18., 650., p.ink)).child(
-        row()
-            .center_y()
-            .gap(8.)
-            .child(label("Default download folder", 13., 550., p.ink).grow(1.))
-            .child(field(s, "default_path", "Default download folder", p).grow(1.))
-            .child(browse("default_path", p)),
-    );
-    let mut theme = row()
-        .center_y()
-        .gap(6.)
-        .child(label("Appearance", 13., 550., p.ink))
-        .child(flex());
-    for (key, title) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
-        theme = theme.child(
-            button(key, title, s.settings["THEME_MODE"] == key, p).on_press(
-                move |s: &mut State| s.post("/settings", json!({"settings":{"THEME_MODE":key}})),
-            ),
-        );
+fn preference(name: &str, help: &str, p: Palette) -> El {
+    let mut text = col()
+        .grow(1.)
+        .gap(3.)
+        .child(label(name, 14., 550., p.ink).wrap());
+    if !help.is_empty() {
+        text = text.child(label(help, 12., 400., p.muted).wrap())
     }
-    general = general.child(line(p)).child(theme);
-    for (key, title) in [
-        ("START_ON_BOOT", "Launch at startup"),
-        ("CLIPBOARD_MONITOR_ENABLED", "Clipboard monitor"),
+    text
+}
+fn folder_field(s: &State, key: &'static str, p: Palette, h: f32) -> El {
+    row()
+        .h(h)
+        .center_y()
+        .radius(9.)
+        .fill(p.bg)
+        .border(1., p.line)
+        .child(
+            field(s, key, "Choose a folder", p)
+                .grow(1.)
+                .h(h)
+                .py((h - 16.) / 2.)
+                .px(12.)
+                .border(0., p.line),
+        )
+        .child(browse(key, p).fill(p.bg).border(0., p.line).mr(4.))
+}
+pub(super) fn settings(s: &State, p: Palette, width: f32) -> El {
+    let compact = width <= 550.;
+    let gutter = (width * 0.034).clamp(16., 36.);
+    let padding = (width * 0.026).clamp(18., 28.);
+    let folder_width = ((width - 2. * (gutter + padding)) * 0.47).clamp(240., 520.);
+    let box_style = || {
+        col()
+            .px(padding + 1.)
+            .py(1.)
+            .radius(16.)
+            .border(1., p.line)
+            .fill(p.panel)
+    };
+    let changed = |key: &str, scale: f64| {
+        s.field(key).parse::<f64>().ok() != Some(number(&s.settings, key) / scale)
+    };
+    let startup = s.startup.unwrap_or(s.settings["START_ON_BOOT"] == true);
+    let dirty = startup != (s.settings["START_ON_BOOT"] == true)
+        || s.field("default_path") != val(&s.settings, "DOWNLOAD_PATH")
+        || ADVANCED
+            .iter()
+            .any(|(_, k, _, scale, _)| changed(k, *scale));
+    let busy = s.pending.contains("/settings") || s.pending.contains("/settings/reset");
+    let mut reset = click("reset", "Reset defaults")
+        .h(38.)
+        .px(if compact { 9. } else { 16. })
+        .border(1., p.line)
+        .radius(24.)
+        .hover(p.hover)
+        .child(icon("history", p.ink).size(14., 14.))
+        .child(label("Reset defaults", 13., 500., p.ink));
+    let mut save = click("save", "Save changes")
+        .h(38.)
+        .px(if compact { 10. } else { 17. })
+        .radius(24.)
+        .fill(if dirty { p.orange } else { p.hover })
+        .child(label(
+            "Save changes",
+            13.,
+            600.,
+            if dirty { Color::BLACK } else { p.muted },
+        ));
+    if !busy {
+        reset = reset.on_press(|s: &mut State| s.post("/settings/reset", json!({})));
+        if dirty {
+            save = save.on_press(|s: &mut State| s.save());
+        }
+    }
+    let header = row()
+        .center_y()
+        .gap(10.)
+        .pt(24.)
+        .pb(22.)
+        .child(label(
+            "Settings",
+            if compact { 23. } else { 30. },
+            700.,
+            p.ink,
+        ))
+        .child(flex())
+        .child(reset)
+        .child(save);
+    let folder = folder_field(s, "default_path", p, 36.);
+    let name = "Default download folder";
+    let mut general = box_style()
+        .child(if compact {
+            col()
+                .py(13.)
+                .gap(6.)
+                .child(label(name, 14., 550., p.ink))
+                .child(folder)
+        } else {
+            row()
+                .h(62.)
+                .center_y()
+                .child(preference(name, "", p))
+                .child(folder.w(folder_width))
+        })
+        .child(line(p))
+        .child(
+            row()
+                .h(62.)
+                .center_y()
+                .child(preference("Appearance", "", p))
+                .child(menus::dropdown(s, p, Menu::Theme, 172.)),
+        );
+    for (key, title, help) in [
+        (
+            "START_ON_BOOT",
+            "Launch at startup",
+            "Start Burst in the background when you sign in.",
+        ),
+        (
+            "CLIPBOARD_MONITOR_ENABLED",
+            "Clipboard monitor",
+            "Detect download links copied to the clipboard.",
+        ),
     ] {
-        let on = s.settings[key] == true;
+        let on = if key == "START_ON_BOOT" {
+            startup
+        } else {
+            s.settings[key] == true
+        };
         general = general.child(line(p)).child(
             row()
                 .center_y()
-                .child(label(title, 13., 550., p.ink))
-                .child(flex())
+                .min_h(67.)
+                .py(13.)
+                .gap(14.)
+                .child(preference(title, help, p))
                 .child(
-                    click(key, title)
-                        .role("switch")
-                        .checked(on)
-                        .size(40., 22.)
-                        .radius(11.)
-                        .fill(if on { p.orange } else { p.line })
-                        .child(
-                            el().size(16., 16.)
-                                .radius(8.)
-                                .fill(Color::WHITE)
-                                .absolute(if on { 21. } else { 3. }, 3.),
-                        )
-                        .on_press(move |s: &mut State| {
+                    menus::switch(key, title, on, p).on_press(move |s: &mut State| {
+                        if key == "START_ON_BOOT" {
+                            s.startup = Some(!on)
+                        } else {
                             s.post("/settings", json!({"settings":{(key):!on}}))
-                        }),
+                        }
+                    }),
                 ),
         );
     }
-    let mut advanced = panel(p).child(label("Advanced", 18., 650., p.ink));
+    let help = [
+        "Larger chunks reduce the number of requests on fast connections.",
+        "Smallest chunk Burst can assign to a slower connection.",
+        "Limits how much data one connection handles at a time.",
+        "How often Burst adjusts the workload based on connection speeds.",
+        "A connection below this speed pauses after the grace period.",
+        "How long to wait before moving work to faster connections.",
+        "How long to wait after losing the connection. Set to 0 to keep trying.",
+    ];
+    let mut advanced = box_style();
     for group in ["Chunking", "Rebalancing", "Network recovery"] {
         let show = s.advanced.contains(group);
+        if group != "Chunking" {
+            advanced = advanced.child(line(p))
+        }
+        let mut summary = click(group, group)
+            .h(51.)
+            .child(label(group, 14., 550., p.ink));
+        if ADVANCED
+            .iter()
+            .any(|(g, k, _, scale, _)| *g == group && changed(k, *scale))
+        {
+            summary = summary.child(label("Unsaved", 12., 400., p.muted))
+        }
         advanced = advanced.child(
-            click(group, group)
-                .h(36.)
-                .child(label(group, 14., 600., p.ink))
+            summary
                 .child(flex())
                 .child(icon(if show { "up" } else { "down" }, p.muted))
                 .on_press(move |s: &mut State| toggle(&mut s.advanced, group)),
         );
         if show {
-            for (_, key, name, _, unit) in ADVANCED.iter().copied().filter(|v| v.0 == group) {
-                advanced = advanced.child(
+            for (idx, (_, key, name, _, unit)) in ADVANCED
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(_, v)| v.0 == group)
+            {
+                advanced = advanced.child(line(p)).child(
                     row()
                         .center_y()
-                        .gap(8.)
-                        .child(label(name, 13., 500., p.ink))
-                        .child(flex())
-                        .child(field(s, key, name, p).w(120.))
-                        .child(label(unit, 12., 400., p.muted).w(48.)),
+                        .pl(12.)
+                        .py(13.)
+                        .gap(12.)
+                        .child(preference(name, help[idx], p))
+                        .child(
+                            row()
+                                .w(if compact { 112. } else { 138. })
+                                .h(36.)
+                                .center_y()
+                                .fill(p.bg)
+                                .radius(9.)
+                                .border(1., p.line)
+                                .pr(12.)
+                                .child(
+                                    field(s, key, name, p)
+                                        .grow(1.)
+                                        .h(36.)
+                                        .py(10.)
+                                        .px(12.)
+                                        .border(0., p.line),
+                                )
+                                .child(label(unit, 12., 400., p.muted)),
+                        ),
                 );
             }
         }
     }
-    page("settings")
-        .child(heading("Settings", p))
-        .child(general)
-        .child(advanced)
-        .child(
-            row()
-                .gap(8.)
-                .child(
-                    button("reset", "Reset defaults", false, p).on_press(|s: &mut State| {
-                        s.dialog = Dialog::Confirm("Reset settings".into(), String::new())
-                    }),
+    col().grow(1.).min_w(0.).px(gutter).child(header).child(
+        scroll("settings")
+            .child(label("General", 16., 650., p.ink).h(24.).mb(12.))
+            .child(general)
+            .child(label("Advanced", 16., 650., p.ink).mt(26.).h(24.).mb(12.))
+            .child(advanced)
+            .child(
+                label(
+                    concat!("Burst ", env!("CARGO_PKG_VERSION"), " · Rust"),
+                    12.,
+                    400.,
+                    p.muted,
                 )
-                .child(flex())
-                .child(button("save", "Save changes", true, p).on_press(|s: &mut State| s.save())),
-        )
+                .self_center()
+                .mt(24.)
+                .mb(36.),
+            ),
+    )
 }

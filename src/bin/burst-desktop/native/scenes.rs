@@ -5,6 +5,7 @@ pub(super) fn run() {
     rune::run(AppSpec {
         scenes: &[
             ("active", active),
+            ("stores", |s| s.menu = Some(view::Menu::Extensions)),
             ("settings", |s| s.page = Page::Settings),
             ("schedule", |s| s.page = Page::Schedule),
             ("history", |s| s.page = Page::History),
@@ -12,7 +13,7 @@ pub(super) fn run() {
             ("extensions", |s| s.dialog = Dialog::Extensions),
             ("connections", |s| {
                 active(s);
-                s.dialog = Dialog::Connections;
+                s.menu = Some(view::Menu::Connections);
             }),
             ("torrent", |s| {
                 s.refresh(vec![json!({"job_id":"example","filename":"Archive","type":"torrent","wait_for_selection":true,"output_path":"C:/Burst-Downloads/Archive","total_size":4096,"selected_size":4096,"files":[{"index":0,"priority":4,"size":4096,"path":"Archive/file.txt"}]})])

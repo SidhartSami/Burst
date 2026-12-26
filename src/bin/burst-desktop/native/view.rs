@@ -5,7 +5,10 @@ use rune::{
     tok::{Family, TextStyle},
 };
 mod dialogs;
+mod history;
+mod menus;
 mod panels;
+pub(super) use menus::Menu;
 const CHROME: &str = "https://chromewebstore.google.com/detail/burst-download-manager/dgikbcilhfjcdaemdnadnokpmfejhcjb";
 const FIREFOX: &str = "https://addons.mozilla.org/en-US/firefox/addon/burst-download-manager/";
 const RELEASES: &str = "https://github.com/SidhartSami/Burst/releases/latest";
@@ -79,6 +82,15 @@ fn pick_torrent(_: &mut State, tx: &mut Tx) {
 }
 fn icon(name: &str, c: Color) -> El {
     let path = match name {
+        "shield" => "M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z",
+        "success" => "M22 12a10 10 0 1 1 -20 0a10 10 0 1 1 20 0 M7 12l3 3 7-7",
+        "error" => "M22 12a10 10 0 1 1 -20 0a10 10 0 1 1 20 0 M12 7v6M12 17h.1",
+        "wifi" => "M2 9Q12 1 22 9M5 13Q12 7 19 13M8 17Q12 13 16 17M12 20h.1",
+        "phone" => "M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2M12 18h.1",
+        "ethernet" => "M2 5H22V17H17L15 20H9L7 17H2ZM6 9V12M10 9V12M14 9V12M18 9V12",
+        "external" => "M10 5H4V20H19V14M14 3H21V10M21 3L11 13",
+        "left" => "M15 6L9 12L15 18",
+        "right" => "M9 6L15 12L9 18",
         "menu" => "M4 6h16M4 12h16M4 18h16",
         "download" => "M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4",
         "history" => "M3 11a9 9 0 1 1 1 6M3 4v7h6M12 7v5l4 2",
@@ -170,7 +182,10 @@ fn browse(key: &'static str, p: Palette) -> El {
         .border(1., p.line)
         .fill(p.raised)
         .hover(p.hover)
-        .child(icon("folder", p.orange))
+        .child(icon(
+            "folder",
+            if key == "path" { p.orange } else { p.muted },
+        ))
         .on_press(move |_: &mut State, tx: &mut Tx| {
             tx.open_folder(
                 rune::FileDialogOptions::default(),
@@ -279,23 +294,11 @@ fn sidebar(s: &State, p: Palette) -> El {
                 .on_press(move |s: &mut State| s.navigate(page)),
         );
     }
-    let mut ext = nav("extensions", "Extensions", "extensions", false);
-    let mut net = nav("connections", "Connections", "connections", false);
-    if !s.collapsed {
-        ext = ext.child(icon("up", p.muted));
-        net = net
-            .child(label(
-                format!("{}/{}", s.ips().len(), s.interfaces.len()),
-                11.,
-                500.,
-                p.muted,
-            ))
-            .child(icon("up", p.muted));
-    }
-    rail.child(flex())
-        .child(line(p))
-        .child(ext.on_press(|s: &mut State| s.dialog = Dialog::Browsers))
-        .child(net.on_press(|s: &mut State| s.dialog = Dialog::Connections))
+    rail.pb(7.).child(flex()).child(line(p).mb(4.)).child(
+        col()
+            .child(menus::sidebar(s, p, Menu::Extensions))
+            .child(menus::sidebar(s, p, Menu::Connections)),
+    )
 }
 fn heading(title: &str, p: Palette) -> El {
     label(title, 30., 750., p.ink)
@@ -392,10 +395,29 @@ fn active(s: &State, p: Palette) -> El {
                         .gap(10.)
                         .center()
                         .child(
-                            button("enter", "Enter a link", false, p)
+                            click("enter", "Enter a link")
+                                .h(38.)
+                                .px(14.)
+                                .radius(20.)
+                                .fill(p.panel)
+                                .hover(p.hover)
+                                .border(1., p.line)
+                                .child(icon("link", p.orange).size(14., 14.))
+                                .child(label("Enter a link", 12., 550., p.ink))
                                 .on_press(|_: &mut State, tx: &mut Tx| tx.focus("url", true)),
                         )
-                        .child(button("open", "Open torrent", false, p).on_press(pick_torrent)),
+                        .child(
+                            click("open", "Open torrent")
+                                .h(38.)
+                                .px(14.)
+                                .radius(20.)
+                                .fill(p.panel)
+                                .hover(p.hover)
+                                .border(1., p.line)
+                                .child(icon("torrent", p.orange).size(14., 14.))
+                                .child(label("Open torrent", 12., 550., p.ink))
+                                .on_press(pick_torrent),
+                        ),
                 ),
         );
     } else {
@@ -408,6 +430,9 @@ fn active(s: &State, p: Palette) -> El {
         );
         for job in &s.jobs {
             list = list.child(panels::card(s, job, p));
+        }
+        if !s.history.is_empty() {
+            list = list.child(history::recent(s, p));
         }
     }
     col()
@@ -433,9 +458,17 @@ pub(super) fn render(s: &State, cx: &mut Cx<State>) -> El {
         .child(line(p));
     let page = match s.page {
         Page::Active => active(s, p),
-        Page::History => panels::history(s, p),
-        Page::Schedule => panels::schedule(s, p, cx.window_width() < 975.),
-        Page::Settings => panels::settings(s, p),
+        Page::History => history::page(s, p),
+        Page::Schedule => panels::schedule(
+            s,
+            p,
+            cx.window_width() - if s.collapsed { 61. } else { 201. },
+        ),
+        Page::Settings => panels::settings(
+            s,
+            p,
+            cx.window_width() - if s.collapsed { 61. } else { 201. },
+        ),
     };
     if s.update["available"] == true {
         let version = val(&s.update, "version");
@@ -486,6 +519,16 @@ pub(super) fn render(s: &State, cx: &mut Cx<State>) -> El {
             .child(el().w(1.).fill(p.line))
             .child(page),
     );
+    if let Some(menu) = s.menu
+        && s.dialog == Dialog::None
+    {
+        root = root
+            .child(menus::popup(s, p, menu, cx.window_height()))
+            .on_escape(|s: &mut State, _: &mut Tx| {
+                s.menu = None;
+                s.pinned = false;
+            });
+    }
     if s.dialog != Dialog::None {
         root = root.child(dialogs::overlay(s, p, cx.window_height() < 570.));
     }
