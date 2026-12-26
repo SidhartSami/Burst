@@ -279,7 +279,6 @@ impl Manager {
             ) {
                 eprintln!("History: {e}")
             }
-            #[cfg(feature = "native-ui")]
             app.event("transfer_finished",json!({"job_id":record["job_id"],"status":record["status"],"filename":record["filename"],"error":record["error"]}));
             if let Err(e) = app.save() {
                 eprintln!("State: {e}")

@@ -25,7 +25,6 @@ DisableWelcomePage=no
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
-#ifdef RuneUI
 [InstallDelete]
 Type: files; Name: "{app}\frontend\dist\index.html"
 Type: files; Name: "{app}\frontend\dist\logo.png"
@@ -35,20 +34,11 @@ Type: dirifempty; Name: "{app}\frontend\dist\assets"
 Type: dirifempty; Name: "{app}\frontend\dist"
 Type: dirifempty; Name: "{app}\frontend"
 Type: files; Name: "{app}\WebView2Loader.dll"
-#endif
 
 [Files]
-#ifdef RuneUI
 Source: "assets\fonts\*-OFL.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "assets\Lucide-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
-#endif
 Source: "target\release\burst-desktop.exe"; DestName: "Burst.exe"; DestDir: "{app}"; Flags: ignoreversion
-#ifndef RuneUI
-#ifdef WebView2Loader
-Source: "{#WebView2Loader}"; DestName: "WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
-#endif
-Source: "frontend\dist\*"; DestDir: "{app}\frontend\dist"; Flags: ignoreversion recursesubdirs
-#endif
 Source: "vendor\librqbit\LICENSE"; DestDir: "{app}"; DestName: "librqbit-LICENSE.txt"; Flags: ignoreversion
 Source: "complete.wav"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\logo.png"; DestDir: "{app}"; Flags: ignoreversion

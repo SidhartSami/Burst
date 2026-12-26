@@ -18,14 +18,6 @@ jobs:
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config libfuse2
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Build desktop UI
-        working-directory: frontend
-        run: npm ci && npm run build
-
       - name: Compile native desktop and browser host
         run: cargo build --locked --release --bins
 
@@ -35,8 +27,7 @@ jobs:
           mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
           cp target/release/burst-desktop AppDir/usr/bin/Burst-Linux
           cp target/release/native_host AppDir/usr/bin/native_host
-          mkdir -p AppDir/usr/bin/frontend
-          cp -R frontend/dist AppDir/usr/bin/frontend/dist
+          cp assets/fonts/*-OFL.txt assets/Lucide-LICENSE.txt AppDir/usr/bin/
           cp vendor/librqbit/LICENSE AppDir/usr/bin/librqbit-LICENSE.txt
           cp complete.wav assets/logo.png AppDir/usr/bin/
           chmod +x AppDir/usr/bin/Burst-Linux

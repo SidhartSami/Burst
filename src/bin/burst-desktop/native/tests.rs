@@ -48,6 +48,17 @@ fn batch_rows_are_independent() {
     state.dialog = Dialog::Batch;
     let mut ui = Ui::new(state, view::render, (1150., 760.), Env::new(true, 1.));
     ui.frame(0.);
+    for (query, first, second) in [
+        ("TWO", false, true),
+        ("UrL", true, true),
+        ("missing", false, false),
+        ("", true, true),
+    ] {
+        ui.state.fields.entry("search".into()).or_default().text = query.into();
+        ui.frame(1. / 60.);
+        assert_eq!(ui.find("file-0").is_some(), first);
+        assert_eq!(ui.find("file-1").is_some(), second);
+    }
     click(&mut ui, "file-1");
     assert_eq!(ui.state.skipped, HashSet::from([1]));
     click(&mut ui, "all");

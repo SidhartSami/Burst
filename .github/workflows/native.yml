@@ -11,8 +11,7 @@ on:
       - "tests/torrent_peers.mjs"
       - "vendor/librqbit/**"
       - "tests/version.test.cjs"
-      - "tests/downloads.test.mjs"
-      - "frontend/**"
+      - "assets/fonts/**"
       - "installer.iss"
       - ".github/workflows/build-mac.yml"
       - "tests/extension_setup.test.cjs"
@@ -39,7 +38,7 @@ jobs:
             library: libburst.dylib
             executable: burst-engine
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,9 +47,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/version.test.cjs tests/downloads.test.mjs
-      - run: npm ci --prefix frontend
-      - run: npm run build --prefix frontend
+      - run: node --test tests/version.test.cjs
       - run: rustup show
       - run: cargo fmt --check
       - run: cargo test --locked

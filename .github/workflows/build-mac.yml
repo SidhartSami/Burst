@@ -19,24 +19,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Build desktop UI
-        working-directory: frontend
-        run: npm ci && npm run build
-
       - name: Compile native desktop and browser host
         run: cargo build --locked --release --bins
 
       - name: Package native application
         run: |
           app=dist/dmg/Burst.app/Contents
-          mkdir -p "$app/MacOS/frontend" "$app/Resources"
+          mkdir -p "$app/MacOS" "$app/Resources"
           cp target/release/burst-desktop "$app/MacOS/Burst"
           cp target/release/native_host complete.wav "$app/MacOS/"
-          cp -R frontend/dist "$app/MacOS/frontend/dist"
+          cp assets/fonts/*-OFL.txt assets/Lucide-LICENSE.txt "$app/Resources/"
           cp vendor/librqbit/LICENSE "$app/Resources/librqbit-LICENSE.txt"
           cp assets/logo.png "$app/Resources/"
           cat > "$app/Info.plist" <<'EOF'

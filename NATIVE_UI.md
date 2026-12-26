@@ -1,6 +1,6 @@
-# Burst native desktop preview
+# Burst native desktop
 
-The `native-rust-ui` branch adds [Rune](https://github.com/anomalyco/rune) as an optional desktop shell. The regular build and installer still use the existing frontend. The Rune build uses neither WebView2 nor Iced. It runs transfers on the existing Tokio runtime, calls the same Rust commands as the HTTP API, and keeps the local API available to browser extensions and other clients.
+[Burst uses Rune](https://github.com/anomalyco/rune) for its desktop interface. The fonts and icons are embedded in the executable. It runs transfers on the existing Tokio runtime, calls the same Rust commands as the HTTP API, and keeps the local API available to browser extensions and other clients.
 
 ## Try it on Windows
 
@@ -10,18 +10,17 @@ Use a recent stable Rust toolchain with the platform build tools. Run these comm
 $env:BURST_PROFILE = "$PWD\target\rune-preview"
 $env:BURST_PORT = "59379"
 $env:BURST_NO_CLIPBOARD = "1"
-cargo run --locked --no-default-features --features native-ui --bin burst-desktop
+cargo run --locked --bin burst-desktop
 ```
 
-An isolated profile disables tray and startup registration. The normal browser bridge targets the regular port. Avoid running two shells against a shared profile. The frontend build is only needed for serving the web UI.
+An isolated profile disables tray and startup registration. The normal browser bridge targets the regular port. Avoid running two shells against a shared profile.
 
 ## Checks
 
 ```sh
 cargo fmt --check
 cargo test --locked
-cargo test --locked --no-default-features --features native-ui
-cargo build --locked --no-default-features --features native-ui
+cargo build --locked
 node tests/native_desktop.mjs target/debug/burst-desktop.exe
 ```
 
@@ -35,6 +34,4 @@ The debug-only review feature supplies deterministic scenes without opening a pr
 cargo run --locked --no-default-features --features native-review --bin burst-desktop -- --snap target/active.png --scene active --scale 1
 ```
 
-Other scenes include welcome, extensions, connections, batch, torrent, history, settings and schedule. Omit the scene for an empty queue. Set `BURST_LIGHT=1` to inspect light mode.
-
-Before switching the default, compare both themes and display scales with the existing app, exercise native file dialogs and drag-and-drop, and verify tray restore, magnet handoff, browser installation, and packaged updates on a test installation. Compare release builds under the same workload for startup, idle memory, CPU and transfer speed.
+Other scenes include welcome, extensions, connections, batch, torrent, history, stores, settings, picker and schedule. Omit the scene for an empty queue. Set `BURST_LIGHT=1` to inspect light mode.

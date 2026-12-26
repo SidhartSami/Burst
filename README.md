@@ -51,13 +51,11 @@ Burst 1.x is the original Python edition. Its historical tag and packages still 
 
 ## Build from source
 
-Use stable Rust, Node.js 24 and the [platform build dependencies](RUST.md). On Windows with MSVC, install the Windows SDK for the icon resource compiler.
+Use stable Rust and the [platform build dependencies](RUST.md). On Windows with MSVC, install the Windows SDK for the icon resource compiler.
 
 ~~~sh
 git clone https://github.com/SidhartSami/Burst.git
 cd Burst
-npm ci --prefix frontend
-npm run build --prefix frontend
 cargo test --locked
 cargo run --release --locked --bin burst-desktop
 ~~~

@@ -7,6 +7,9 @@ on:
       - "src/**"
       - "Cargo.*"
       - ".github/workflows/rune.yml"
+      - "installer.iss"
+      - "tests/installer.ps1"
+      - "assets/fonts/**"
 env:
   CARGO_PROFILE_DEV_DEBUG: 0
 permissions:
@@ -37,11 +40,11 @@ jobs:
         with:
           node-version: 24
       - run: cargo fmt --check
-      - run: cargo test --locked --no-default-features --features native-ui
-      - run: cargo build --locked --no-default-features --features native-ui
+      - run: cargo test --locked
+      - run: cargo build --locked
       - run: python tests/native_bridge.py target/debug/${{ matrix.library }} target/debug/${{ matrix.executable }}
       - run: node tests/native_desktop.mjs target/debug/burst-desktop${{ runner.os == 'Windows' && '.exe' || '' }}
-      - run: node --test tests/version.test.cjs tests/downloads.test.mjs tests/extension_setup.test.cjs
+      - run: node --test tests/version.test.cjs tests/extension_setup.test.cjs
       - uses: actions/checkout@v4
         if: runner.os == 'Windows'
         with:

@@ -19,6 +19,11 @@ function Test-InstalledBurst([bool]$legacy) {
     $binary = Join-Path $dest 'Burst.exe'
     $expected = if ($legacy) { 'previous\target\release\burst-desktop.exe' } else { 'target\release\burst-desktop.exe' }
     if ((Get-FileHash $binary).Hash -ne (Get-FileHash $expected).Hash) { throw 'Wrong installed binary' }
+    if (!$legacy) {
+        if (Test-Path "$dest\frontend\dist\assets\index-*") {throw 'Legacy scripts or styles still installed'}
+        if (Test-Path "$dest\WebView2Loader.dll") {throw 'Legacy loader still installed'}
+        if (!(Test-Path "$dest\licenses\Lucide-LICENSE.txt") -or @(Get-ChildItem "$dest\licenses\*-OFL.txt").Count -ne 3) {throw 'Missing licenses'}
+    }
     foreach ($name in 'com.burst.download.manager.json','com.burst.download.manager.firefox.json') {
         $manifest = Get-Content -Raw (Join-Path $dest $name) | ConvertFrom-Json
         if ($manifest.path -ne (Join-Path $dest 'native_host.exe') -or !(Test-Path $manifest.path)) { throw 'Bad host manifest' }
@@ -44,7 +49,7 @@ function Test-InstalledBurst([bool]$legacy) {
         if (!$proc.WaitForExit(10000) -or $proc.ExitCode -ne 0) {throw 'Installed shutdown failed'}
     }
 }
-& $compiler /Qp /DRuneUI /FNative installer.iss
+& $compiler /Qp /FNative installer.iss
 if ($LASTEXITCODE) {throw 'Native compiler failed'}
 & $compiler /Qp /FPrevious previous\installer.iss
 if ($LASTEXITCODE) {throw 'Legacy compiler failed'}

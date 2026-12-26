@@ -1,27 +1,25 @@
 # Burst native engine
 
-Burst 2.0 runs the desktop API, WebSockets, HTTP workers, torrent sessions, scheduler and browser messaging host in Rust. React provides the interface. Running Burst requires no Python interpreter except when explicitly installing Python packages with the optional pip command.
+Burst 2.0 runs the desktop API, WebSockets, HTTP workers, torrent sessions, scheduler and browser messaging host in Rust. [Rune](NATIVE_UI.md) renders the desktop interface in Rust. Running Burst requires no Python interpreter except when explicitly installing Python packages with the optional pip command.
 
 ## Build and test
 
 With stable Rust and the platform's normal C linker installed, run the following commands from the repository root. The Python bridge smoke test requires Python 3.11 or later.
 
 ```powershell
-npm ci --prefix frontend
-npm run build --prefix frontend
 cargo fmt --check
 cargo test --locked
 cargo build --release --locked
 node tests/native_desktop.mjs
 python tests/native_bridge.py target/release/burst.dll target/release/burst-engine.exe
-node --test tests/extension_setup.test.cjs tests/downloads.test.mjs tests/version.test.cjs
+node --test tests/extension_setup.test.cjs tests/version.test.cjs
 ```
 
 On Linux use `libburst.so`. On macOS use `libburst.dylib`. Both use `burst-engine` without a file extension. Linux builds need OpenSSL development libraries and pkg-config.
 
 ## Run Burst from source
 
-Run target/release/burst-desktop.exe from the repository root on Windows. Omit the .exe suffix on Linux and macOS. Use --headless to serve the UI without opening a window. The default address is http://127.0.0.1:59284. Close any stable instance first or use a separate profile and port. This example disables clipboard monitoring and DHT during local testing.
+Run target/release/burst-desktop.exe from the repository root on Windows. Omit the .exe suffix on Linux and macOS. Use --headless to run the local API without opening a window. The default address is http://127.0.0.1:59284. Close any stable instance first or use a separate profile and port. This example disables clipboard monitoring and DHT during local testing.
 
 ~~~powershell
 $env:BURST_PROFILE = Join-Path $PWD "target/preview-profile"
@@ -31,7 +29,7 @@ $env:BURST_DISABLE_DHT = "1"
 ./target/release/burst-desktop.exe
 ~~~
 
-For Windows packaging, compile installer.iss with Inno Setup 6 after building the frontend and release binaries. The Windows installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
+For Windows packaging, compile installer.iss with Inno Setup 6 after building the release binaries. The Windows installer uses the Burst installation path, registers browser messaging hosts and handles magnet links. Test upgrades in a disposable environment. The standalone engine and Python bridge are excluded from the installer.
 
 ## Native compatibility checks
 
@@ -88,7 +86,7 @@ The client trusts GitHub over HTTPS and the official repository's release permis
 
 ### Publishing compatible Windows assets
 
-1. Build the Windows x64 release binaries and frontend from the same commit. Mark PREVIEW false in the updater for stable builds.
+1. Build the Windows x64 release binaries from the same commit. Mark PREVIEW false in the updater for stable builds.
 2. Run `node package-updates.mjs target/update-2.0.0` with an empty output directory. Include **all** of the resulting files in a draft GitHub release alongside the full installers. Asset names must remain unchanged.
 3. Confirm the API reports a SHA-256 digest for each asset and compare it with the packaging log. Follow [VERSIONING.md](VERSIONING.md) for the desktop tag. Publish as stable only after verification. The historical Python tag, draft releases and prereleases are ignored.
-4. If the frontend introduces new resource types or filenames, ship support for those paths in the previous release first. The allowlist rejects unexpected files.
+4. Use the full installer for the first upgrade from WebView. Native updates use the separate `burst-rune-win-x64-` prefix.

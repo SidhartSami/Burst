@@ -18,7 +18,7 @@ Increment the highest applicable field once per release and reset lower fields t
 
 ## Publishing
 
-1. Update the Rust package version in Cargo.toml and refresh Cargo.lock. Match the frontend package and lockfile, Windows installer and macOS short version. Run `node --test tests/version.test.cjs`.
+1. Update the Rust package version in Cargo.toml and refresh Cargo.lock. Match the Windows installer and macOS short version. Run `node --test tests/version.test.cjs`.
 2. Run the [native checks](https://github.com/SidhartSami/Burst/actions/workflows/native.yml) and verify upgrades, browser integration and the packaged app on each supported platform.
 3. Use a distinct tag such as `desktop-v2.0.0-preview.1` for the first preview. Mark previews as prereleases and leave the stable download links alone. Reserve `desktop-v2.0.0` for the tested Rust release, then use `desktop-v2.0.1` for a fix. Never move the historical `v2.0.0` tag.
 4. Use the release title **Burst 2.0 — Rust Preview 1** for a preview or **Burst 2.0.1 — Resume fixes** for a maintenance release. Publish platform packages with checksums and update the website links after verifying them.
